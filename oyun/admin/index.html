@@ -180,8 +180,11 @@ function renderLot(){
   $('#wins').innerHTML=L.winners.length?L.winners.slice().reverse().map(w=>`<div><b>№${w.ticket}</b><span>${esc(w.name)} <small>· ${esc(w.field)}${w.prize?' · '+esc(w.prize):''}</small></span><code>${esc(w.code)}</code></div>`).join(''):'<p class="muted">Hələ çəkiliş olmayıb</p>';
   $('#ents').innerHTML=L.entries.length?L.entries.map(e=>`<div><b>№${e.ticket}</b><span>${esc(e.name)} <small>· ${esc(e.field)}</small></span></div>`).join(''):'<p class="muted">Hələ heç kim yazılmayıb</p>';
 }
+let newPending=false;
 function render(){
-  const a=A;renderLot();$('#np').textContent=a.players;$('#na').textContent=a.phase==='q'?`${a.answered}/${a.players}`:'—';
+  const a=A;
+  if(newPending&&a.phase==='lobby'&&!a.players){newPending=false;const g=$('#gerr');g.style.color='#22c55e';g.textContent='✓ Yeni oyun hazırdır — oyunçular QR-la qoşulur, sonra «Oyunu başla» bas';
+    scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{if(g.style.color){g.textContent='';g.style.color=''}},8000)}renderLot();$('#np').textContent=a.players;$('#na').textContent=a.phase==='q'?`${a.answered}/${a.players}`:'—';
   $('#phase').textContent=a.q&&a.phase!=='lobby'?`${PH[a.phase]} · ${a.q.i+1}/${a.q.total}`:PH[a.phase];$('#phase').classList.toggle('live',a.phase==='q');
   const set=a.sets.find(s=>s.id===a.setId);$('#setname').textContent=set?set.name:'Dəst seçilməyib';
   const nx=$('#next'),last=a.q&&a.q.i+1>=a.q.total;
@@ -216,9 +219,10 @@ $('#lnew').onclick=e=>confirmBtn(e.target,'Hamısı silinəcək — yenə bas',(
 function confirmBtn(btn,label,fn){if(btn.dataset.sure){delete btn.dataset.sure;fn();return}const t=btn.textContent;btn.dataset.sure=1;btn.textContent=label;setTimeout(()=>{if(btn.dataset.sure){delete btn.dataset.sure;btn.textContent=t}},3000)}
 $('#next').onclick=()=>net.send({t:'next'});
 $('#end').onclick=e=>confirmBtn(e.target,'Əminsən? Yenə bas',()=>net.send({t:'end'}));
-$('#newg').onclick=e=>{$('#gerr').textContent='';const id=$('#gset').value;if(!id){$('#gerr').textContent='Əvvəlcə dəst yarat';return}
-  if(A.phase==='lobby'&&!A.players)return net.send({t:'newGame',setId:id});
-  confirmBtn(e.target,'Oyunçular sıfırlanacaq — yenə bas',()=>net.send({t:'newGame',setId:id}))};
+$('#newg').onclick=e=>{$('#gerr').textContent='';$('#gerr').style.color='';const id=$('#gset').value;if(!id){$('#gerr').textContent='Əvvəlcə dəst yarat';return}
+  const go=()=>{newPending=true;e.target.textContent='Yeni oyun';delete e.target.dataset.sure;net.send({t:'newGame',setId:id})};
+  if(A.phase==='final'||(A.phase==='lobby'&&!A.players))return go();
+  confirmBtn(e.target,'Oyunçular sıfırlanacaq — təsdiq üçün yenə bas',go)};
 $('#sets').onclick=e=>{const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
   if(d)confirmBtn(d,'Əminsən?',()=>net.send({t:'delSet',id:d.dataset.del}));
   if(ed)openEd(A.sets.find(s=>s.id===ed.dataset.ed))};
