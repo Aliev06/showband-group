@@ -1,5 +1,84 @@
 [
  {
+  "slug": "canli-ifa-showband-group-sehnede-0600",
+  "title": "canlı ifa: Showband Group səhnədə",
+  "description": "Canlı ifa, showman və DJ — tədbiriniz üçün yazın.",
+  "category": "Showband",
+  "date": "2026-11-30",
+  "tags": [
+   "Showband Group",
+   "Tədbir",
+   "Bakı",
+   "Canlı şou"
+  ],
+  "lead": "Canlı ifa, showman və DJ — tədbiriniz üçün yazın.",
+  "body": [
+   {
+    "p": "canlı ifa — Showband Group canlı ifa, showman və DJ ilə səhnədə."
+   },
+   {
+    "h": "Tədbiriniz üçün"
+   },
+   {
+    "p": "Canlı ifa, showman və DJ — tədbiriniz üçün yazın."
+   }
+  ],
+  "reel": {
+   "caption": "Canlı ifa, showman və DJ — tədbiriniz üçün yazın."
+  },
+  "source": {
+   "name": "Showband Group",
+   "url": "https://showbandgroup.az/videolar/"
+  },
+  "image": "img/news/canli-ifa-showband-group-sehnede-0600.jpg",
+  "i18n": {
+   "ru": {
+    "title": "Живое выступление: Showband Group на сцене",
+    "description": "Живой звук, шоумен и диджей — пишите для заказа на ваше мероприятие.",
+    "lead": "Живой звук, шоумен и диджей — пишите для заказа на ваше мероприятие.",
+    "tags": [
+     "Showband Group",
+     "Мероприятие",
+     "Баку",
+     "Живое шоу"
+    ],
+    "body": [
+     {
+      "p": "Живое исполнение — Showband Group на сцене с живым звуком, шоуменом и диджеем."
+     },
+     {
+      "h": "Для вашего мероприятия"
+     },
+     {
+      "p": "Живой звук, шоумен и диджей — пишите для заказа на ваше мероприятие."
+     }
+    ]
+   },
+   "en": {
+    "title": "Live Performance: Showband Group on Stage",
+    "description": "Live performance, showman, and DJ — contact us for your event.",
+    "lead": "Live performance, showman, and DJ — contact us for your event.",
+    "tags": [
+     "Showband Group",
+     "Event",
+     "Baku",
+     "Live Show"
+    ],
+    "body": [
+     {
+      "p": "Live performance — Showband Group takes the stage featuring live music, a showman, and a DJ."
+     },
+     {
+      "h": "For Your Event"
+     },
+     {
+      "p": "Live performance, showman, and DJ — contact us for your event."
+     }
+    ]
+   }
+  }
+ },
+ {
   "slug": "perestu-ehmedi-ile-bagli-seslenen-iddialar-muzakire-yaradir",
   "title": "Pərəstu Əhmədi ilə bağlı səslənən iddialar müzakirə yaradır",
   "description": "İranda hicabsız konsert verdiyi üçün cəzalandırılan Pərəstu Əhmədi haqqında yeni iddialar irəli sürülüb, lakin onların əsası şübhə doğurur.",
