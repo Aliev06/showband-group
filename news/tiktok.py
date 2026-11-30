@@ -62,7 +62,8 @@ def post(video, caption, key=None):
     try:
         user = find_user()
         fields = {'user': user, 'platform[]': 'tiktok', 'title': caption[:2200],
-                  'tiktok_title': caption[:2200], 'privacy_level': 'PUBLIC_TO_EVERYONE'}
+                  'tiktok_title': caption[:2200], 'privacy_level': 'PUBLIC_TO_EVERYONE',
+                  'cover_timestamp': '3000'}  # örtük: 3-cü saniyə (kart tam görünür, Instagram kimi)
         b = uuid.uuid4().hex; body = b''
         for k, v in fields.items():
             body += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
