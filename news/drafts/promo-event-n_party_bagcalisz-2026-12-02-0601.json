@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Son zəng · Bağçalı Saray 2026",
  "tg_message": 256,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "92ac7476c35148c8bdd596e927c435a8",
+  "user": "showbandgroup"
+ }
 }
