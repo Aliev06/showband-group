@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Ad günü · Live",
  "tg_message": 263,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "a5f56332326e4194b0611f5e89f5bd46",
+  "user": "showbandgroup"
+ }
 }
