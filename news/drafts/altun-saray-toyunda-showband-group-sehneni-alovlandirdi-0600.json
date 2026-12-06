@@ -40,5 +40,10 @@
   "Canlı şou"
  ],
  "tg_message": 285,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "7e0779143c344e918bb94b875329faa6",
+  "user": "showbandgroup"
+ }
 }
