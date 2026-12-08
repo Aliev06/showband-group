@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Röya Ayxan ilə səhnədə",
  "tg_message": 299,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "2a214addc610472f8015c525972364f3",
+  "user": "showbandgroup"
+ }
 }
