@@ -57,9 +57,10 @@
  "track": "DJ Orxan Abbasov & Feyyazbeats — Sehirli Xalat",
  "tg_message": 302,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "8dcd33ef64034c668c21e29b3e42d516",
   "user": "showbandgroup"
- }
+ },
+ "ig_id": "18136906564686028"
 }
