@@ -23,10 +23,10 @@
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.t === 'pong') {
           const rtt = performance.now() - m.c;
-          if (!self.rtt || rtt < self.rtt * 1.5) { self.rtt = rtt; self.off = m.now + rtt / 2 - Date.now(); }
+          if (!self.rtt || rtt < self.rtt * 1.5) { self.rtt = rtt; self.off = m.now + rtt / 2 - performance.now(); }
           return;
         }
-        if (m.now && !self.rtt) self.off = m.now - Date.now();
+        if (m.now && !self.rtt) self.off = m.now - performance.now();
         onMsg(m);
       };
       ws.onclose = () => {
@@ -39,7 +39,7 @@
     }
     function ping() { self.send({ t: 'ping', c: performance.now() }); }
     self.send = (o) => { const s = JSON.stringify(o); if (ws && ws.readyState === 1) ws.send(s); else queue.push(s); };
-    self.now = () => Date.now() + self.off;
+    self.now = () => performance.now() + self.off;   // serverin saatı (cihazın saatından asılı deyil)
     document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState > 1) connect(); });
     connect();
     return self;

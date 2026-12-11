@@ -123,6 +123,8 @@ textarea{resize:vertical;min-height:60px;font:600 15px var(--s)}
         <button class="btn big" id="draw">🎰 Çəkilişi başla</button>
         <p class="err" id="lerr"></p>
         <div class="row"><button class="btn gh" id="lopen">Qeydiyyatı bağla</button><button class="btn dg" id="lundo">Son qalibi ləğv et</button></div>
+        <button class="btn gh" id="lend">🏁 Lotereyanı bitir — ekranda bütün qaliblər</button>
+        <div id="lres" hidden style="display:grid;gap:10px"><p class="muted" style="margin:0">Lotereya bitib — ekranda qaliblərin siyahısı göstərilir.</p><div class="row"><button class="btn gh" id="lcont">↩ Davam et</button><button class="btn dg" id="lnew2">Sıfırla — yeni lotereya</button></div></div>
       </div>
       <div class="card"><h2>Qaliblər</h2><div class="lst wn" id="wins"><p class="muted">Hələ çəkiliş olmayıb</p></div></div>
       <div class="card"><h2>İştirakçılar</h2><div class="lst" id="ents"><p class="muted">Hələ heç kim yazılmayıb</p></div></div>
@@ -162,6 +164,7 @@ net.onopen=()=>{if(pin)net.send({t:'auth',pin})};
 
 function onMsg(m){
   if(m.t==='err'&&m.e==='empty'){$('#lerr').textContent='Çəkiləcək bilet qalmayıb';return}
+  if(m.t==='err'&&m.e==='ended'){$('#lerr').textContent='Lotereya bitib — «Davam et» bas';return}
   if(m.t==='err'){if(m.e==='pin'){authed=false;$('#perr').textContent='PIN səhvdir';$('#login').hidden=false;$('#main').hidden=true;try{sessionStorage.removeItem('sbq_pin')}catch(e){}}
     if(m.e==='set')$('#gerr').textContent='Bu dəstdə sual yoxdur';return}
   if(m.t==='admin'){if(!authed){authed=true;$('#perr').textContent='';try{sessionStorage.setItem('sbq_pin',pin)}catch(e){}$('#login').hidden=true;$('#main').hidden=false;try{drawQR()}catch(e){}}A=m;render()}
@@ -173,6 +176,8 @@ $('#login').onsubmit=e=>{e.preventDefault();pin=$('#pin').value.trim();if(!pin){
 $('#qrb').onclick=()=>{$('#qrw').hidden=false;drawQR()};$('#qrx').onclick=()=>$('#qrw').hidden=true;
 
 const PH={lobby:'Gözləmə zalı',q:'Sual gedir',reveal:'Nəticə',final:'Oyun bitdi'};
+let lotT=0;
+function ord(n){const l=n%10,t=n%100;const s=l?{1:'ci',2:'ci',3:'cü',4:'cü',5:'ci',6:'cı',7:'ci',8:'ci',9:'cu'}[l]:{0:'cü',10:'cu',20:'ci',30:'cu',40:'cı',50:'ci',60:'cı',70:'ci',80:'ci',90:'cı'}[t];return n+'-'+s}
 function renderLot(){
   const a=A,L=a.lot;
   document.querySelectorAll('[data-mode]').forEach(b=>{if(!b.dataset.sure)b.setAttribute('aria-pressed',b.dataset.mode===a.mode)});
@@ -180,10 +185,13 @@ function renderLot(){
   $('#ln').textContent=L.n;$('#lw').textContent=L.winners.length;$('#lo').textContent=L.open?'Açıq':'Bağlı';
   $('#lopen').textContent=L.open?'Qeydiyyatı bağla':'Qeydiyyatı aç';
   if(document.activeElement!==$('#prize'))$('#prize').value=L.prize||'';
-  const busy=L.draw&&Date.now()+(a.now-Date.now())<L.draw.startAt+L.draw.dur+1500;
-  $('#draw').disabled=!!busy||!L.n;$('#draw').textContent=busy?'🥁 Çəkiliş gedir…':a.mode!=='lottery'?'🎰 Çəkiliş (əvvəlcə «Lotereya» rejimi)':'🎰 Çəkilişi başla';
-  if(busy)setTimeout(()=>{if(A===a)renderLot()},Math.max(500,L.draw.startAt+L.draw.dur+1600-(Date.now()+(a.now-Date.now()))));
-  $('#wins').innerHTML=L.winners.length?L.winners.slice().reverse().map(w=>`<div><b>№${w.ticket}</b><span>${esc(w.name)} <small>· ${esc(w.field)}${w.prize?' · '+esc(w.prize):''}</small></span><code>${esc(w.code)}</code></div>`).join(''):'<p class="muted">Hələ çəkiliş olmayıb</p>';
+  const d=L.draw,left=d?d.startAt+d.dur-net.now():0,busy=d&&left>-1500,spinning=d&&left>0;
+  clearTimeout(lotT);if(busy)lotT=setTimeout(renderLot,spinning?Math.min(1000,left%1000+20):left+1520);
+  const nx=L.winners.length+1-(busy?1:0);
+  $('#draw').disabled=!!busy||!L.n||!!L.ended;
+  $('#draw').textContent=busy?`🥁 ${ord(d.place||nx)} qalib çəkilir…${spinning?' '+Math.ceil(left/1000)+' san':''}`:L.ended?'🏁 Lotereya bitib':a.mode!=='lottery'?`🎰 ${ord(nx)} qalibi çək (Lotereya rejimi)`:`🎰 ${ord(nx)} qalibi çək`;
+  $('#lend').hidden=!!L.ended;$('#lres').hidden=!L.ended;$('#lopen').hidden=!!L.ended;
+  $('#wins').innerHTML=L.winners.length?L.winners.map((w,i)=>spinning&&i===L.winners.length-1?`<div><b>${ord(i+1)}</b><span>🥁 çəkiliş gedir — ekrana bax</span></div>`:`<div><b>${ord(i+1)}</b><span>№${w.ticket} · ${esc(w.name)} <small>· ${esc(w.field)}${w.prize?' · '+esc(w.prize):''}</small></span><code>${esc(w.code)}</code></div>`).reverse().join(''):'<p class="muted">Hələ çəkiliş olmayıb</p>';
   $('#ents').innerHTML=L.entries.length?L.entries.map(e=>`<div><b>№${e.ticket}</b><span>${esc(e.name)} <small>· ${esc(e.field)}</small></span></div>`).join(''):'<p class="muted">Hələ heç kim yazılmayıb</p>';
 }
 let newPending=false;
@@ -214,7 +222,7 @@ function render(){
 
 /* mode + lottery */
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;if(m===A.mode)return;
-  const L=A.lot,drawing=L.draw&&Date.now()+(A.now-Date.now())<L.draw.startAt+L.draw.dur+1500;
+  const L=A.lot,drawing=L.draw&&net.now()<L.draw.startAt+L.draw.dur+1500;
   if(drawing)return;
   if(m==='lottery'&&(A.phase==='q'||A.phase==='reveal'))return confirmBtn(b,'Viktorina gedir — yenə bas',()=>net.send({t:'mode',m}));
   net.send({t:'mode',m})});
@@ -223,7 +231,9 @@ $('#draw').onclick=()=>{$('#lerr').textContent='';if(A.mode!=='lottery'){net.sen
 $('#prize').onchange=()=>net.send({t:'lPrize',text:$('#prize').value});
 $('#lopen').onclick=()=>net.send({t:'lOpen',v:!A.lot.open});
 $('#lundo').onclick=e=>confirmBtn(e.target,'Əminsən? Yenə bas',()=>net.send({t:'lUndo'}));
-$('#lnew').onclick=e=>confirmBtn(e.target,'Hamısı silinəcək — yenə bas',()=>net.send({t:'lNew'}));
+$('#lnew').onclick=$('#lnew2').onclick=e=>confirmBtn(e.target,'Hamısı silinəcək — yenə bas',()=>net.send({t:'lNew'}));
+$('#lend').onclick=e=>confirmBtn(e.target,'Bitirmək? Yenə bas',()=>net.send({t:'lEnd'}));
+$('#lcont').onclick=()=>net.send({t:'lEnd',v:false});
 
 /* controls with inline confirm */
 function confirmBtn(btn,label,fn){if(btn.dataset.sure){delete btn.dataset.sure;btn.textContent=btn.dataset.t;fn();return}const t=btn.textContent;btn.dataset.t=t;btn.dataset.sure=1;btn.textContent=label;setTimeout(()=>{if(btn.dataset.sure){delete btn.dataset.sure;btn.textContent=t}},3000)}

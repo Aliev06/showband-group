@@ -8,7 +8,7 @@
 const ORIGINS = ['https://showbandgroup.az', 'https://www.showbandgroup.az'];
 const MAX_PLAYERS = 400;
 const MAX_TICKETS = 3000;
-const DRAW_MS = 13000;   // lototron neçə ms fırlanır (ekran animasiyası bununla sinxrondur)
+const DRAW_MS = 18000;   // lototron neçə ms fırlanır (ekran animasiyası bununla sinxrondur)
 
 export default {
   async fetch(req, env) {
@@ -44,7 +44,7 @@ export class Room {
   fresh() {
     return { phase: 'lobby', setId: null, qs: [], qi: -1, startAt: 0, endsAt: 0, players: {}, answers: {}, prevRank: {}, gameId: Date.now().toString(36) };
   }
-  freshL() { return { open: true, entries: {}, next: 1, winners: [], draw: null, prize: '', lid: Date.now().toString(36) }; }
+  freshL() { return { open: true, entries: {}, next: 1, winners: [], draw: null, ended: false, prize: '', lid: Date.now().toString(36) }; }
   save() { return this.ctx.storage.put('g', this.g); }
   saveL() { return this.ctx.storage.put('L', this.L); }
 
@@ -76,18 +76,18 @@ export class Room {
   counts() { return { players: Object.keys(this.g.players).length, answered: Object.keys(this.g.answers).length, tickets: Object.keys(this.L.entries).length }; }
 
   // ---------- lotereya ----------
-  drawPublic(d) { return d ? { id: d.id, startAt: d.startAt, dur: d.dur, ticket: d.ticket, name: d.name, field: d.field, prize: d.prize } : null; }
+  drawPublic(d) { return d ? { id: d.id, startAt: d.startAt, dur: d.dur, ticket: d.ticket, name: d.name, field: d.field, prize: d.prize, place: d.place } : null; }
   lotFor(pid) {
     const L = this.L, e = pid ? L.entries[pid] : null, d = L.draw;
     const myWins = e ? L.winners.filter((w) => w.ticket === e.ticket) : [];
-    return { open: L.open, n: Object.keys(L.entries).length, prize: L.prize, lid: L.lid,
+    return { open: L.open, ended: !!L.ended, n: Object.keys(L.entries).length, prize: L.prize, lid: L.lid,
       me: e ? { ticket: e.ticket, name: e.name, field: e.field } : null,
       draw: d ? { ...this.drawPublic(d), mine: !!(e && e.ticket === d.ticket), code: e && e.ticket === d.ticket ? d.code : undefined } : null,
       wins: myWins.map((w) => ({ prize: w.prize, code: w.code })) };
   }
   lotPublic(full) {
     const L = this.L, list = Object.values(L.entries).sort((a, b) => b.ticket - a.ticket);
-    return { open: L.open, n: list.length, prize: L.prize, lid: L.lid, maxTicket: L.next - 1,
+    return { open: L.open, ended: !!L.ended, n: list.length, prize: L.prize, lid: L.lid, maxTicket: L.next - 1,
       recent: list.slice(0, 14).map(({ ticket, name, field }) => ({ ticket, name, field })),
       tickets: list.slice(0, 400).map((e) => e.ticket),
       draw: full ? L.draw : this.drawPublic(L.draw),
@@ -274,21 +274,26 @@ export class Room {
         if (!['quiz', 'lottery'].includes(m.m)) return;
         this.mode = m.m; await this.ctx.storage.put('mode', this.mode);
         return this.broadcastState();
-      case 'lOpen': this.L.open = !!m.v; await this.saveL(); return this.broadcastState();
+      case 'lOpen': this.L.open = !!m.v; if (this.L.open) this.L.ended = false; await this.saveL(); return this.broadcastState();
       case 'lPrize': this.L.prize = clean(m.text, 60); await this.saveL(); this.pushAdmin(); return this.pushScreens();
       case 'lDraw': {
         const L = this.L, now = Date.now();
         if (L.draw && now < L.draw.startAt + L.draw.dur + 1500) return;            // çəkiliş hələ gedir
+        if (L.ended) return this.send(ws, { t: 'err', e: 'ended' });
         const won = new Set(L.winners.map((w) => w.ticket));
         const pool = Object.values(L.entries).filter((e) => !won.has(e.ticket));
         if (!pool.length) return this.send(ws, { t: 'err', e: 'empty' });
         const rnd = new Uint32Array(2); crypto.getRandomValues(rnd);
         const e = pool[rnd[0] % pool.length];
         const code = String(1000 + (rnd[1] % 9000));
-        L.draw = { id: now.toString(36), startAt: now + 900, dur: DRAW_MS, ticket: e.ticket, name: e.name, field: e.field, prize: L.prize, code };
+        L.draw = { id: now.toString(36), startAt: now + 900, dur: DRAW_MS, ticket: e.ticket, name: e.name, field: e.field, prize: L.prize, code, place: L.winners.length + 1 };
         L.winners.push({ ticket: e.ticket, name: e.name, field: e.field, prize: L.prize, code, at: now });
         await this.saveL();
         return this.broadcastState();
+      }
+      case 'lEnd': {                      // lotereyanı yekunlaşdır (v:false — davam et)
+        const L = this.L; L.ended = m.v !== false; if (L.ended) L.open = false;
+        await this.saveL(); return this.broadcastState();
       }
       case 'lUndo': {                     // son qalibi ləğv et (məs. zalda yoxdursa) — yenidən çəkmək olar
         const L = this.L; const w = L.winners.pop();

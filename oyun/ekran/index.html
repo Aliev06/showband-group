@@ -111,15 +111,17 @@ function onMsg(m){
   if(m.t!=='screen')return;
   S=m;updCount();route();
 }
+setInterval(()=>{if(S&&S.mode==='lottery')route()},1000);   // çəkiliş bitəndə ekran özü keçsin
 function updCount(){const L=S.mode==='lottery';$('#cnt').textContent=L?S.tickets:S.players;$('#cntl').textContent=L?'iştirakçı':'oyunçu';
   const a=$('#ans');if(a&&S.phase==='q')a.textContent=`${S.answered}/${S.players} cavab verdi`}
 function setV(h,name){view=name;cancelAnimationFrame(raf);clearTimeout(revT);$('#v').innerHTML=h}
 
 function route(){
   const dd=S.lot&&S.lot.draw,hid=dd&&net.now()<dd.startAt+dd.dur?dd.ticket:null,ws=S.mode==='lottery'?S.lot.winners.filter(w=>w.ticket!==hid):[];
-  $('#wins').innerHTML=ws.length?ws.map(w=>`<div>🏆 №${w.ticket} · ${esc(w.name)}${w.prize?' — '+esc(w.prize):''}</div>`).join(''):'';
+  $('#wins').innerHTML=ws.length&&!S.lot.ended?ws.map((w,i)=>`<div>🏆 ${ord(i+1)} · №${w.ticket} · ${esc(w.name)}${w.prize?' — '+esc(w.prize):''}</div>`).join(''):'';
   if(S.mode==='lottery'){const d=S.lot.draw;
-    if(d&&net.now()<d.startAt+d.dur+60e3)return showDraw(d);
+    if(d&&net.now()<d.startAt+d.dur+(S.lot.ended?8e3:60e3))return showDraw(d);
+    if(S.lot.ended)return lotFinal();
     return lotLobby()}
   if(S.phase==='lobby')return quizLobby();
   if(S.phase==='q')return showQ();
@@ -144,13 +146,19 @@ function lotLobby(){
   L.recent.forEach(r=>seenNames.add(r.ticket));
 }
 
+function ord(n){const l=n%10,t=n%100;const s=l?{1:'ci',2:'ci',3:'cü',4:'cü',5:'ci',6:'cı',7:'ci',8:'ci',9:'cu'}[l]:{0:'cü',10:'cu',20:'ci',30:'cu',40:'cı',50:'ci',60:'cı',70:'ci',80:'ci',90:'cı'}[t];return n+'-'+s}
+function lotFinal(){const W=S.lot.winners,key='lfin'+W.length;if(view===key)return;
+  setV(`<div style="display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%"><div class="k">Lotereya bitdi 🎉</div><h1>Qaliblər</h1>
+    <div class="lb">${W.length?W.map((w,i)=>`<div class="lr" style="animation-delay:${i*.15}s"><span class="rk" style="width:auto;min-width:10vh">${ord(i+1)}</span><span class="nm">${esc(w.name)} <small style="color:var(--mute);font-weight:600">· ${esc(w.field)} · №${w.ticket}</small></span>${w.prize?`<span class="gn">${esc(w.prize)}</span>`:''}</div>`).join(''):'<p class="sub">Qalib yoxdur</p>'}</div></div>`,key);
+  if(W.length)confetti(200)}
+
 /* ---------- lottery: drum ---------- */
 let drum=null;
 function showDraw(d){
   if(view==='draw'+d.id)return;
   setV(`<div class="drawwrap"><canvas id="cv"></canvas>
-    <div class="dinfo"><div class="k">Çəkiliş</div><h1 id="dh" style="margin-top:2vh">Kim <em>qazanacaq?</em></h1>${d.prize?`<span class="prize">🎁 ${esc(d.prize)}</span>`:''}<div class="big" id="dn">${S.lot.n}<small>bilet</small></div></div>
-    <div class="reveal" id="rv"><div class="ball">${d.ticket}</div><div class="nm">${esc(d.name)}</div><div class="fd">${esc(d.field)} · Bilet №${d.ticket}</div>${d.prize?`<span class="prize" style="margin-top:3vh">🎁 ${esc(d.prize)}</span>`:''}</div></div>`,'draw'+d.id);
+    <div class="dinfo"><div class="k">${d.place?ord(d.place)+' qalib':'Çəkiliş'}</div><h1 id="dh" style="margin-top:2vh">Kim <em>qazanacaq?</em></h1>${d.prize?`<span class="prize">🎁 ${esc(d.prize)}</span>`:''}<div class="big" id="dn">${S.lot.n}<small>bilet</small></div></div>
+    <div class="reveal" id="rv">${d.place?`<div class="k" style="margin-bottom:3vh">🏆 ${ord(d.place)} qalib</div>`:''}<div class="ball">${d.ticket}</div><div class="nm">${esc(d.name)}</div><div class="fd">${esc(d.field)} · Bilet №${d.ticket}</div>${d.prize?`<span class="prize" style="margin-top:3vh">🎁 ${esc(d.prize)}</span>`:''}</div></div>`,'draw'+d.id);
   startDrum(d);
 }
 function startDrum(d){
