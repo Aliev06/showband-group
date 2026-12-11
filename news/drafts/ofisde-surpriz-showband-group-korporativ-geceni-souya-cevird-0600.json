@@ -41,9 +41,10 @@
  ],
  "tg_message": 317,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "de4b44c5d2af46fe92830ad15d09b240",
   "user": "showbandgroup"
- }
+ },
+ "ig_id": "18064818857802999"
 }
