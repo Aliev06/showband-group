@@ -46,5 +46,10 @@
  "mode": "hype",
  "track": "DJ Orxan Abbasov — Movin To The Sun (Instrumental Cover)",
  "tg_message": 331,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "f155aa847a4446ef98d9f2fb24f39baa",
+  "user": "showbandgroup"
+ }
 }
