@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Ad günü · Ay İşığı",
  "tg_message": 334,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "bfedc29ca27444a39669927c7b6279d0",
+  "user": "showbandgroup"
+ }
 }
