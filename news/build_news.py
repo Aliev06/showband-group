@@ -124,9 +124,9 @@ var h=document.querySelector("[data-hit]");if(!h||navigator.webdriver)return;var
 try{if(Date.now()-(+localStorage.getItem(k)||0)<864e5)return}catch(e){}
 function seen(){return vis+(last?Date.now()-last:0)}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")last=Date.now();else if(last){vis+=Date.now()-last;last=0}});
-function go(){if(sent||document.visibilityState!=="visible")return;var sc=(scrollY+innerHeight)/document.documentElement.scrollHeight;if(seen()<10000&&!(sc>.5&&seen()>3000))return;sent=1;
+function go(){if(sent||document.visibilityState!=="visible")return;if(seen()<3000)return;sent=1;
 try{localStorage.setItem(k,Date.now())}catch(e){}fetch(A,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({s:h.dataset.views,t:seen()}),keepalive:true}).catch(function(){})}
-setInterval(go,2000);addEventListener("scroll",go,{passive:true})})();</script>'''
+setInterval(go,1000)})();</script>'''
 
 # Google Analytics 4 (müştərinin hesabı) + düymə klikləri hadisə kimi
 GA = r'''<script async src="https://www.googletagmanager.com/gtag/js?id=G-90R0QJ1ZJQ"></script>
