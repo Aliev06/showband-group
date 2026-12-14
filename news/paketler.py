@@ -57,7 +57,7 @@ P = [
             ('Diskoteka · 1 saat', 'Pul atan, feyerverk və tüstü tapançaları ilə.')],
   'extra': []},
  {'id': 'adgunu', 'slug': 'ad-gunu', 'img': 'pk_adgunu', 'eb': 'Tədbirin tam idarəsi', 'name': 'Ad günü',
-  'price': 1000, 'dur': 'Tədbir boyu',
+  'price': 1000, 'from': True, 'dur': 'Tədbir boyu',
   'desc': 'Ad gününüzü əvvəldən sona qədər biz aparırıq — aparıcı, tar, canlı ritm, Showband, DJ və 1 saatlıq diskoteka bir komandada.',
   'items': [('Səs sistemi', 'Kalonkalar, mikrofonlar və bütün səs avadanlığı.'),
             ('Aparıcı', 'Tədbiri əvvəldən sona aparır, rəsmi hissəni elan edir, konkurslar, oyunlar və təqdimatlar keçirir; günün ssenarisini yazır.'),

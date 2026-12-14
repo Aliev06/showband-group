@@ -83,7 +83,9 @@ export class Room {
     return { open: L.open, ended: !!L.ended, n: Object.keys(L.entries).length, prize: L.prize, lid: L.lid,
       me: e ? { ticket: e.ticket, name: e.name, field: e.field } : null,
       draw: d ? { ...this.drawPublic(d), mine: !!(e && e.ticket === d.ticket), code: e && e.ticket === d.ticket ? d.code : undefined } : null,
-      wins: myWins.map((w) => ({ prize: w.prize, code: w.code })) };
+      wins: myWins.map((w) => ({ prize: w.prize, code: w.code })),
+      winners: L.winners.map(({ ticket, name, field, prize }) => ({ ticket, name, field, prize })),
+      tickets: Object.values(L.entries).slice(-40).map((x) => x.ticket), maxTicket: L.next - 1 };
   }
   lotPublic(full) {
     const L = this.L, list = Object.values(L.entries).sort((a, b) => b.ticket - a.ticket);

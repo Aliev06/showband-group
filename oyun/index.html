@@ -103,6 +103,14 @@ input:focus{border-color:var(--red)}
 .tk .nm{font:700 18px var(--s)}.tk .fd{color:var(--mute);margin-top:2px}
 .tk hr{border:0;border-top:2px dashed var(--line);margin:18px 0 14px}
 .roll{font:800 88px/1 var(--d);text-align:center;color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dcv{display:block;width:100%;height:min(54vh,420px)}
+.dk{font:800 13px var(--d);letter-spacing:.12em;text-transform:uppercase;color:var(--red2);text-align:center}
+.lrv{text-align:center;padding:22px 18px;border-radius:24px;background:var(--card);border:1px solid var(--line);animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.lrv .bn{width:84px;height:84px;margin:6px auto 12px;border-radius:50%;display:grid;place-items:center;font:800 30px var(--d);color:#0b0b0e;background:radial-gradient(circle at 35% 30%,#fff,#f5c542 45%,#7a5a08)}
+.lrv .nm{font:800 26px/1.15 var(--d)}.lrv .fd{color:var(--mute);margin-top:6px}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wl{display:grid;gap:8px}.wl div{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--card)}
+.wl b{font:800 14px var(--d);color:var(--gold);min-width:44px}.wl span{flex:1;min-width:0}.wl small{display:block;color:var(--mute);font-size:13px}
 .drum{font-size:56px;text-align:center;animation:sh .35s infinite alternate}@keyframes sh{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .win{text-align:center;padding:28px 20px;border-radius:24px;background:linear-gradient(160deg,#a16207,#3a2a08);border:1px solid var(--gold)}
 .win .code{font:800 40px var(--d);letter-spacing:.18em;margin-top:10px;background:rgba(0,0,0,.25);border-radius:14px;padding:10px}
@@ -224,10 +232,11 @@ function showFinal(){
 /* ---------- lottery ---------- */
 function routeLot(){
   const L=S.lot,d=L.draw,now=net.now();
-  if(!L.me){if(!L.open)return setV(`<div class="center"><div class="big">🎟</div><h1 style="margin-top:14px">Qeydiyyat bağlanıb</h1><p class="sub" style="margin-top:8px">Lotereyaya yazılma vaxtı bitdi. Növbəti dəfə! 😉</p></div>`,'lclosed');return showLJoin()}
-  if(d&&now<d.startAt+d.dur+500&&view!=='lres'+d.id)return showDraw();
-  if(d&&view==='lres'+d.id)return;
-  if(d&&now<d.startAt+d.dur+5*60e3)return showLRes(true);
+  if(d&&now<d.startAt+d.dur+500&&view!=='lres'+d.id)return showDraw();     // çəkilişi hamı görür
+  if(d&&view==='lres'+d.id&&now<d.startAt+d.dur+(L.ended?8e3:5*60e3)){if(L.ended){clearTimeout(routeLot.t);routeLot.t=setTimeout(()=>S.mode==='lottery'&&routeLot(),d.startAt+d.dur+8100-now)}return}
+  if(L.ended)return lotFinal();
+  if(d&&now<d.startAt+d.dur+5*60e3&&view!=='lres'+d.id)return showLRes(true);
+  if(!L.me){if(!L.open)return setV(`<div class="center"><div class="big">🎟</div><h1 style="margin-top:14px">Qeydiyyat bağlanıb</h1><p class="sub" style="margin-top:8px">Lotereyaya yazılma vaxtı bitdi. Növbəti dəfə! 😉</p></div>${winList()}`,'lclosed'+(L.winners||[]).length);return showLJoin()}
   showTicket();
 }
 function showLJoin(){
@@ -252,21 +261,65 @@ function showTicket(){
   const w=(S.lot.wins||[]).slice(-1)[0];
   setV(`${w?winBlock(w.code,w.prize):''}${ticketCard()}<p class="foot">Lotereyada: <b>${S.tickets||S.lot.n}</b> nəfər</p>`,key);
 }
+function ord(n){const l=n%10,t=n%100;const s=l?{1:'ci',2:'ci',3:'cü',4:'cü',5:'ci',6:'cı',7:'ci',8:'ci',9:'cu'}[l]:{0:'cü',10:'cu',20:'ci',30:'cu',40:'cı',50:'ci',60:'cı',70:'ci',80:'ci',90:'cı'}[t];return n+'-'+s}
+function winList(){const W=(S.lot.winners||[]).filter(w=>!(S.lot.draw&&w.ticket===S.lot.draw.ticket&&net.now()<S.lot.draw.startAt+S.lot.draw.dur));
+  return W.length?`<div><p class="dk" style="text-align:left;margin:0 0 10px">Qaliblər</p><div class="wl">${W.map((w,i)=>`<div><b>${ord(i+1)}</b><span>${esc(w.name)}<small>${esc(w.field)} · №${w.ticket}${w.prize?' · '+esc(w.prize):''}</small></span></div>`).join('')}</div></div>`:''}
 function showDraw(){
-  const d=S.lot.d=S.lot.draw;if(view==='ldraw'+d.id)return;
-  setV(`<div class="center"><div class="drum">🥁</div><h1 style="margin-top:10px">Çəkiliş gedir…</h1>${d.prize?`<p class="sub" style="margin-top:6px">${esc(d.prize)}</p>`:''}</div>
-    <div class="roll" id="roll">№—</div><p class="foot">Sənin biletin: <b>№${S.lot.me.ticket}</b> · böyük ekrana bax 👀</p>`,'ldraw'+d.id);
-  const max=Math.max(S.lot.n||1,d.ticket);clearInterval(rollT);
-  rollT=setInterval(()=>{const left=d.startAt+d.dur-net.now();const el=$('#roll');if(!el||view!=='ldraw'+d.id){clearInterval(rollT);return}
-    if(left<=0){clearInterval(rollT);return showLRes(false)}
-    el.textContent='№'+(1+Math.floor(Math.random()*max))},90);
+  const d=S.lot.draw;if(view==='ldraw'+d.id)return;
+  setV(`<div><p class="dk">${d.place?ord(d.place)+' qalib':'Çəkiliş'}</p><h1 style="text-align:center;margin-top:6px" id="dh">Kim qazanacaq?</h1>${d.prize?`<p class="sub" style="text-align:center;margin-top:4px">🎁 ${esc(d.prize)}</p>`:''}</div>
+    <canvas class="dcv" id="dcv"></canvas><div id="drv"></div>
+    ${S.lot.me?`<p class="foot">Sənin biletin: <b>№${S.lot.me.ticket}</b></p>`:''}`,'ldraw'+d.id);
+  phoneDrum(d);
 }
+const COLS=['#e3122b','#f5c542','#1f6feb','#22c55e','#ffffff','#a855f7','#f97316'];
+function phoneDrum(d){
+  const cv=$('#dcv'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W,H,R,cx,cy,br;
+  const size=()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);R=Math.min(W*.42,H*.36);cx=W/2;cy=R+12;br=R*.14};size();
+  let nums=[...new Set([d.ticket,...(S.lot.tickets||[])])].slice(0,24);const mx=Math.max(d.ticket,S.lot.maxTicket||1);
+  while(nums.length<Math.min(12,mx))nums.push(1+Math.floor(Math.random()*mx));nums=[...new Set(nums)].sort(()=>Math.random()-.5);
+  const balls=nums.map((n,i)=>({n,x:cx+(Math.random()-.5)*R,y:cy+R*.3,vx:0,vy:0,c:COLS[i%COLS.length],win:n===d.ticket}));
+  const win=balls.find(b=>b.win);let ang=0,last=performance.now(),phase=0,done=false,buzz=0;const T_OUT=d.dur-3600;
+  function frame(now){
+    if(view!=='ldraw'+d.id||!document.body.contains(cv))return;
+    const dt=Math.min(.033,(now-last)/1000);last=now;const t=net.now()-d.startAt;
+    const spin=t<0?0:t<1500?t/1500:t<T_OUT-1500?1:Math.max(.25,(T_OUT-t)/1500);ang+=dt*(1.2+5*spin);
+    for(const b of balls){if(b===win&&phase>0)continue;b.vy+=900*dt;
+      if(spin>0){const dy=b.y-cy,dx=b.x-cx;if(dy>R*.2&&Math.random()<.35*spin){b.vy-=(700+Math.random()*900)*spin*dt*8;b.vx+=(Math.random()-.5)*600*spin*dt*8}b.vx+=-dy/R*260*spin*dt;b.vy+=dx/R*260*spin*dt}
+      b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=.995;b.vy*=.995;
+      const dx=b.x-cx,dy=b.y-cy,dist=Math.hypot(dx,dy)||1,lim=R-br-4;if(dist>lim){const nx=dx/dist,ny=dy/dist;b.x=cx+nx*lim;b.y=cy+ny*lim;const vn=b.vx*nx+b.vy*ny;b.vx-=1.7*vn*nx;b.vy-=1.7*vn*ny;b.vx+=-ny*120*spin;b.vy+=nx*120*spin}}
+    for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],c=balls[j];if((a===win||c===win)&&phase>0)continue;
+      const dx=c.x-a.x,dy=c.y-a.y,dd=Math.hypot(dx,dy)||1,ov=br*2-dd;if(ov>0){const nx=dx/dd,ny=dy/dd;a.x-=nx*ov/2;a.y-=ny*ov/2;c.x+=nx*ov/2;c.y+=ny*ov/2;const rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;if(rv<0){a.vx+=rv*nx*.9;a.vy+=rv*ny*.9;c.vx-=rv*nx*.9;c.vy-=rv*ny*.9}}}
+    if(win&&t>=T_OUT&&phase===0){phase=1;win.t0=t;win.sx=win.x;win.sy=win.y}
+    if(win&&phase===1){const k=Math.min(1,(t-win.t0)/2600),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,pts=[[win.sx,win.sy],[cx,cy+R-br],[cx,Math.min(H-br*2.6,cy+R+br*3)]];
+      const seg=e*(pts.length-1),i=Math.min(pts.length-2,Math.floor(seg)),f=seg-i;win.x=pts[i][0]+(pts[i+1][0]-pts[i][0])*f;win.y=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;win.scale=1+e*1.3}
+    if(navigator.vibrate&&t>0&&t<T_OUT&&now>buzz){buzz=now+1200}
+    x.clearRect(0,0,W,H);x.save();x.translate(cx,cy);
+    const gl=x.createRadialGradient(-R*.3,-R*.35,R*.1,0,0,R);gl.addColorStop(0,'rgba(255,255,255,.14)');gl.addColorStop(1,'rgba(255,255,255,.03)');x.fillStyle=gl;x.beginPath();x.arc(0,0,R,0,6.283);x.fill();
+    x.lineWidth=R*.04;x.strokeStyle='rgba(227,18,43,.85)';x.shadowColor='rgba(227,18,43,.7)';x.shadowBlur=R*.15;x.stroke();x.shadowBlur=0;
+    x.rotate(ang);x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=R*.014;for(let k=0;k<6;k++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(R*.98,0);x.stroke()}x.restore();
+    x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=br*2.6;x.lineCap='round';x.beginPath();x.moveTo(cx,cy+R-4);x.lineTo(cx,Math.min(H-br*2.6,cy+R+br*3));x.stroke();
+    x.fillStyle='#0b0b0e';x.beginPath();x.arc(cx,cy,R*.07,0,6.283);x.fill();
+    for(const b of balls)pball(x,b,br*(b.scale||1));
+    if(t>=d.dur&&!done){done=true;return showLRes(false)}
+    timerRAF=requestAnimationFrame(frame)}
+  timerRAF=requestAnimationFrame(frame);
+}
+function pball(x,b,r){x.save();x.translate(b.x,b.y);const g=x.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#fff');g.addColorStop(.35,b.c);g.addColorStop(1,pshade(b.c));
+  x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,6.283);x.fill();x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.arc(0,0,r*.55,0,6.283);x.fill();
+  x.fillStyle='#0b0b0e';x.font=`800 ${r*(String(b.n).length>2?.48:.62)}px Unbounded, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(b.n,0,r*.04);x.restore()}
+function pshade(h){if(h==='#ffffff')return'#9a9aa6';const n=parseInt(h.slice(1),16);return `rgb(${(n>>16&255)*.45|0},${(n>>8&255)*.45|0},${(n&255)*.45|0})`}
 function showLRes(quiet){
-  const d=S.lot.draw;clearInterval(rollT);
-  setV(d.mine?`${winBlock(d.code,d.prize)}${ticketCard()}`
-    :`<div class="center"><div class="big" style="color:var(--fg)">🙂</div><h1 style="margin-top:12px">Bu dəfə yox</h1><p class="sub" style="margin-top:8px">Qalib: <b style="color:var(--fg)">${esc(d.name)}</b> · №${d.ticket}</p></div>${ticketCard()}`,'lres'+d.id);
-  if(d.mine&&!quiet){confetti(160);if(navigator.vibrate)navigator.vibrate([80,60,80,60,200])}
+  const d=S.lot.draw,me=S.lot.me;clearInterval(rollT);
+  const head=`<p class="dk">🏆 ${d.place?ord(d.place)+' qalib':'Qalib'}</p>`;
+  setV(d.mine?`${head}${winBlock(d.code,d.prize)}${me?ticketCard():''}`
+    :`${head}<div class="lrv"><div class="bn">${d.ticket}</div><div class="nm">${esc(d.name)}</div><div class="fd">${esc(d.field)} · Bilet №${d.ticket}</div>${d.prize?`<p style="margin:10px 0 0;font-weight:700">🎁 ${esc(d.prize)}</p>`:''}</div>
+      ${me?`<p class="sub" style="text-align:center">Bu dəfə sən deyilsən — növbəti çəkilişə hazır ol 😉</p>${ticketCard()}`:''}`,'lres'+d.id);
+  if(!quiet){confetti(d.mine?180:90);if(d.mine&&navigator.vibrate)navigator.vibrate([80,60,80,60,200])}
 }
+function lotFinal(){const W=S.lot.winners||[],key='lfin'+W.length+((S.lot.wins||[]).length);if(view===key)return;const my=S.lot.wins||[];
+  setV(`<div class="center"><div class="big">🏁</div><h1 style="margin-top:10px">Lotereya bitdi</h1><p class="sub" style="margin-top:6px">Bütün qaliblər</p></div>
+    ${my.map(w=>winBlock(w.code,w.prize)).join('')}${winList()||'<p class="sub" style="text-align:center">Qalib yoxdur</p>'}`,key);
+  if(my.length)confetti(140)}
 
 /* ---------- confetti ---------- */
 function confetti(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
