@@ -120,7 +120,7 @@ VIEWS = '''<script>(function(){var A="https://showband-bot.murad-f6f.workers.dev
 var S=E.map(function(e){return e.dataset.views}).filter(function(v,i,a){return a.indexOf(v)===i});
 function fmt(n){return n>=1e4?(n/1e3).toFixed(n>=1e5?0:1).replace(".0","")+"K":String(n).replace(/\\B(?=(\\d{3})+$)/g," ")}
 fetch(A+"?s="+S.join(",")).then(function(r){return r.json()}).then(function(d){E.forEach(function(e){e.querySelector("b").textContent=fmt(d[e.dataset.views]||0);e.hidden=false})}).catch(function(){});
-var h=document.querySelector("[data-hit]");if(!h||navigator.webdriver)return;var k="sbv:"+h.dataset.viewsiews,t0=Date.now(),vis=0,last=document.visibilityState==="visible"?t0:0,sent=0;
+var h=document.querySelector("[data-hit]");if(!h||navigator.webdriver)return;var k="sbv:"+h.dataset.views,t0=Date.now(),vis=0,last=document.visibilityState==="visible"?t0:0,sent=0;
 try{if(Date.now()-(+localStorage.getItem(k)||0)<864e5)return}catch(e){}
 function seen(){return vis+(last?Date.now()-last:0)}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")last=Date.now();else if(last){vis+=Date.now()-last;last=0}});
