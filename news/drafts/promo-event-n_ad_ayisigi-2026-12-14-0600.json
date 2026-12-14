@@ -17,9 +17,11 @@
  "video_title": "Ad günü · Ay İşığı",
  "tg_message": 334,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "error",
  "tiktok": {
   "id": "bfedc29ca27444a39669927c7b6279d0",
   "user": "showbandgroup"
- }
+ },
+ "ig_tries": 1,
+ "ig_error": "HTTP 500: {\"error\":{\"message\":\"An unknown error has occurred.\",\"type\":\"OAuthException\",\"code\":1,\"fbtrace_id\":\"AE0bE8IxP6wit-gqtcaxykF\"}}"
 }
