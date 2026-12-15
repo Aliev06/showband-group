@@ -48,9 +48,10 @@
  "track": "DJ Orxan Abbasov — Daba Daba",
  "tg_message": 337,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "8ae1f4d6e3a54187b1740584bec6a848",
   "user": "showbandgroup"
- }
+ },
+ "ig_id": "18170953402529091"
 }
