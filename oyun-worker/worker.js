@@ -38,6 +38,9 @@ export class Room {
       this.sets = (await ctx.storage.get('sets')) || [];
       this.L = (await ctx.storage.get('L')) || this.freshL();
       this.mode = (await ctx.storage.get('mode')) || 'quiz';
+      if (!(await ctx.storage.get('merged1'))) {   // bir dəfəlik: köhnə ayrı-ayrı yazılanları birləşdir
+        this.sync(true); await this.save(); await this.saveL(); await ctx.storage.put('merged1', 1);
+      }
     });
   }
 
@@ -46,6 +49,29 @@ export class Room {
   }
   freshL() { return { open: true, entries: {}, next: 1, winners: [], draw: null, ended: false, prize: '', lid: Date.now().toString(36) }; }
   save() { return this.ctx.storage.put('g', this.g); }
+  // ---------- vahid qeydiyyat: bir dəfə yazılan həm viktorinada, həm lotereyadadır ----------
+  uniq(name, pid) {
+    const used = new Set(Object.entries(this.g.players).filter(([id]) => id !== pid).map(([, p]) => p.name.toLowerCase()));
+    let n = name, i = 2;
+    while (used.has(n.toLowerCase())) n = name.slice(0, 21) + ' ' + i++;
+    return n;
+  }
+  addQuiz(pid, name) {
+    const g = this.g;
+    if (g.players[pid] || Object.keys(g.players).length >= MAX_PLAYERS) return false;
+    g.players[pid] = { name: this.uniq(name, pid), score: 0, gain: 0, streak: 0 }; return true;
+  }
+  addLot(pid, name, field, force) {
+    const L = this.L;
+    if (L.entries[pid] || (!L.open && !force) || Object.keys(L.entries).length >= MAX_TICKETS) return false;
+    L.entries[pid] = { ticket: L.next++, name, field: field || '—', at: Date.now() }; return true;
+  }
+  sync(force) {                              // idempotent: çatışmayanları hər iki tərəfə əlavə edir, heç kəsi silmir
+    let ch = false;
+    for (const [pid, e] of Object.entries(this.L.entries)) ch = this.addQuiz(pid, e.name) || ch;
+    for (const [pid, p] of Object.entries(this.g.players)) ch = this.addLot(pid, p.name, '—', force) || ch;
+    return ch;
+  }
   saveL() { return this.ctx.storage.put('L', this.L); }
 
   async fetch(req) {
@@ -201,6 +227,9 @@ export class Room {
       const taken = Object.entries(g.players).some(([id, p]) => id !== pid && p.name.toLowerCase() === name.toLowerCase());
       if (taken) return this.send(ws, { t: 'err', e: 'taken' });
       g.players[pid] = g.players[pid] ? { ...g.players[pid], name } : { name, score: 0, gain: 0, streak: 0 };
+      const field = clean(m.field, 40);
+      if (this.addLot(pid, name, field)) await this.saveL();
+      else if (this.L.entries[pid] && field.length >= 2) { this.L.entries[pid].field = field; await this.saveL(); }
       at.pid = pid; ws.serializeAttachment(at);
       await this.save();
       this.send(ws, this.stateFor(pid));
@@ -217,6 +246,7 @@ export class Room {
       } else Object.assign(L.entries[pid], { name, field });
       at.pid = pid; ws.serializeAttachment(at);
       await this.saveL();
+      if (this.addQuiz(pid, name)) { await this.save(); this.pushCounts(); }
       this.send(ws, this.stateFor(pid));
       this.pushAdmin(); return this.pushScreens();
     }
@@ -263,8 +293,9 @@ export class Room {
         if (!set || !set.qs.length) return this.send(ws, { t: 'err', e: 'set' });
         await this.ctx.storage.deleteAlarm();
         this.g = { ...this.fresh(), setId: set.id, qs: set.qs };
-        await this.save();
-        for (const p of this.socks('player')) { const a = p.deserializeAttachment() || {}; a.pid = null; p.serializeAttachment(a); }
+        this.sync();                      // lotereyadakılar yeni oyunda da qalır
+        await this.save(); await this.saveL();
+        for (const p of this.socks('player')) { const a = p.deserializeAttachment() || {}; if (!this.g.players[a.pid]) a.pid = null; p.serializeAttachment(a); }
         return this.broadcastState();
       }
       case 'next':
@@ -302,12 +333,16 @@ export class Room {
         if (w && L.draw && L.draw.ticket === w.ticket) L.draw = null;
         await this.saveL(); return this.broadcastState();
       }
-      case 'lNew':
+      case 'lNew':                        // tam sıfırlama: qeydiyyat vahiddir, ona görə viktorina oyunçuları da silinir
         this.L = this.freshL(); await this.saveL();
+        await this.ctx.storage.deleteAlarm();
+        this.g = { ...this.fresh(), setId: g.setId, qs: g.qs }; await this.save();
         return this.broadcastState();
-      case 'kick':
-        delete g.players[m.name && Object.keys(g.players).find((id) => g.players[id].name === m.name)];
+      case 'kick': {
+        const id = m.name && Object.keys(g.players).find((x) => g.players[x].name === m.name);
+        if (id) { delete g.players[id]; delete this.L.entries[id]; await this.saveL(); }
         await this.save(); return this.broadcastState();
+      }
     }
   }
 

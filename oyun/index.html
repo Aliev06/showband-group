@@ -163,11 +163,13 @@ function showJoin(){
   setV(`<div><h1>Canlı viktorina</h1><p class="sub" style="margin-top:8px">Adını yaz və oyuna qoşul. Ən sürətli və düzgün cavab verən qalib olur!</p></div>
   <form class="card" id="jf" style="display:grid;gap:12px" novalidate>
     <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Adın" value="${esc(ls.get('sbq_name')||'')}">
+    <input id="fd" maxlength="40" placeholder="Sahən (məs. IT, marketinq, tibb)" value="${esc(ls.get('sbq_field')||'')}">
     <p class="err" id="jerr"></p>
     <button class="btn" id="jb">Qoşul</button>
   </form>`,'join');
-  $('#jf').onsubmit=e=>{e.preventDefault();const n=$('#nm').value.trim();if(n.length<2){$('#jerr').textContent='Adını yaz (ən azı 2 hərf)';return}
-    ls.set('sbq_name',n);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'join',id:pid,name:n});
+  $('#jf').onsubmit=e=>{e.preventDefault();const n=$('#nm').value.trim(),f=$('#fd').value.trim();if(n.length<2){$('#jerr').textContent='Adını yaz (ən azı 2 hərf)';return}
+    if(f.length<2){$('#jerr').textContent='Sahəni yaz (məs. IT, marketinq)';return}
+    ls.set('sbq_name',n);ls.set('sbq_field',f);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'join',id:pid,name:n,field:f});
     setTimeout(()=>{if(view==='join'){$('#jb').disabled=false;$('#jerr').textContent='Serverə qoşulmaq alınmır. İnterneti yoxla və ya Wi-Fi ↔ mobil internet dəyiş.'}},7000)};
 }
 
