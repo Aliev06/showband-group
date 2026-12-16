@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Party · Bağçalı Saray",
  "tg_message": 346,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "9d42b82177b048feacfdc0ddb0292679",
+  "user": "showbandgroup"
+ }
 }
