@@ -1,5 +1,105 @@
 [
  {
+  "slug": "korporativ-tedbir-nece-teskil-olunur-addim-addim-beledci",
+  "title": "Korporativ tədbir necə təşkil olunur: addım-addım bələdçi",
+  "description": "Bakıda uğurlu korporativ tədbir təşkil etmək istəyənlər üçün addım-addım praktiki və faydalı məsləhətləri təqdim edirik.",
+  "category": "Məsləhət",
+  "date": "2026-12-16",
+  "tags": [
+   "korporativ tədbir",
+   "tədbir təşkili",
+   "Bakı tədbirləri",
+   "şirkət bayramı",
+   "Showband Group"
+  ],
+  "lead": "Şirkət həyatının vacib hissəsi olan korporativ tədbirlərin yüksək səviyyədə keçirilməsi üçün dəqiq planlaşdırma tələb olunur.",
+  "body": [
+   {
+    "h": "Məqsəd və büdcənin müəyyənləşdirilməsi"
+   },
+   {
+    "p": "Hər hansı bir korporativ tədbirin təşkilinə başlamazdan əvvəl tədbirin əsas məqsədini və ümumi büdcəsini dəqiq təyin etmək lazımdır. Bakıdakı işgüzar mühitdə keçirilən bu cür yığıncaqlar komanda ruhunu gücləndirmək və ya tərəfdaşlarla əlaqələri möhkəmləndirmək məqsədi daşıya bilər. Büdcənin düzgün bölgüsü gələcək xərclərin nəzarətdə saxlanılmasına kömək edir."
+   },
+   {
+    "p": "Məkan seçimi və qonaq siyahısının hazırlanması da eyni dərəcədə vacibdir. Paytaxtımızda müxtəlif miqyaslı tədbirlər üçün uyğun restoranlar, otel zalları və ya açıq hava məkanları mövcuddur. Qonaqların sayını əvvəlcədən bilmək məkanın rahatlığını təmin edir."
+   },
+   {
+    "h": "Bədii hissə və peşəkar dəstək"
+   },
+   {
+    "p": "Tədbirin yaddaqalan olması üçün əyləncə proqramı və musiqi seçimi böyük rol oynayır. Canlı musiqi ifaçıları və peşəkar aparıcılar qonaqlara xoş ovqat bəxş edir. İddia olunur ki, musiqi tədbirin ümumi ab-havasını birə-bir dəyişə bilən ən güclü amildir. Qeyd olunur ki, Showband Group bu cür tədbirlərin musiqi və əyləncə hissəsinin təşkilində yaxından köməklik göstərə bilər."
+   }
+  ],
+  "reel": {
+   "caption": "Bakıda korporativ tədbiri necə təşkil etməli? Addımlarla tanış olun!"
+  },
+  "source": {
+   "name": "Showband Group",
+   "url": "https://showbandgroup.az/"
+  },
+  "image": "video/ev_toy.jpg",
+  "i18n": {
+   "ru": {
+    "title": "Как организовать корпоративное мероприятие: пошаговое руководство",
+    "description": "Предлагаем практические и полезные пошаговые советы для тех, кто хочет провести успешное корпоративное мероприятие в Баку.",
+    "lead": "Для проведения корпоративных мероприятий на высоком уровне, являющихся важной частью корпоративной жизни, требуется тщательное планирование.",
+    "tags": [
+     "корпоративное мероприятие",
+     "организация мероприятия",
+     "мероприятия в Баку",
+     "корпоративный праздник",
+     "Showband Group"
+    ],
+    "body": [
+     {
+      "h": "Определение целей и бюджета"
+     },
+     {
+      "p": "Прежде чем приступать к организации любого корпоративного мероприятия, необходимо точно определить его основную цель и общий бюджет. Такие встречи в деловой среде Баку могут быть направлены на укрепление командного духа или укрепление отношений с партнёрами. Правильное распределение бюджета помогает контролировать будущие расходы."
+     },
+     {
+      "p": "Выбор места и составление списка гостей также имеют одинаково важное значение. В столице есть подходящие рестораны, залы отелей и открытые площадки для мероприятий разного масштаба. Знание количества гостей заранее обеспечивает комфортность выбранного места."
+     },
+     {
+      "h": "Развлекательная часть и профессиональная поддержка"
+     },
+     {
+      "p": "Для того чтобы мероприятие запомнилось, важную роль играет развлекательная программа и подбор музыки. Живые музыканты и профессиональные ведущие создают приятную атмосферу для гостей. Считается, что музыка — самый сильный фактор, способный мгновенно изменить общее настроение события. Отмечается, что Showband Group может оказать непосредственную помощь в организации музыкальной и развлекательной части подобных мероприятий."
+     }
+    ]
+   },
+   "en": {
+    "title": "How to Organize a Corporate Event: Step-by-Step Guide",
+    "description": "We present practical, step-by-step advice for anyone looking to host a successful corporate event in Baku.",
+    "lead": "Accurate planning is required to hold corporate events—an essential part of company life—at a high standard.",
+    "tags": [
+     "corporate event",
+     "event organization",
+     "Baku events",
+     "company celebration",
+     "Showband Group"
+    ],
+    "body": [
+     {
+      "h": "Defining Objectives and Budget"
+     },
+     {
+      "p": "Before starting to organize any corporate event, it is essential to clearly set its main purpose and overall budget. Meetings of this kind in Baku’s business environment may aim to strengthen team spirit or solidify relationships with partners. Proper budget allocation helps keep future costs under control."
+     },
+     {
+      "p": "Choosing a venue and preparing the guest list are equally important. In the capital, there are suitable restaurants, hotel halls, and outdoor spaces for events of various scales. Knowing the number of guests in advance ensures the venue’s comfort."
+     },
+     {
+      "h": "Entertainment Segment and Professional Support"
+     },
+     {
+      "p": "An entertainment program and music selection play a major role in making an event memorable. Live musicians and professional hosts provide guests with a pleasant atmosphere. Music is claimed to be the most powerful element that can instantly change the overall vibe of an event. It is noted that Showband Group can closely assist in organizing the music and entertainment portions of such events."
+     }
+    ]
+   }
+  }
+ },
+ {
   "slug": "usaq-ad-gunu-ucun-animator-diskoteka-ve-oyun-secimi",
   "title": "Uşaq ad günü üçün animator, diskoteka və oyun seçimi",
   "description": "Bakıda uşaq ad günü təşkil edərkən animator, DJ və əyləncəli oyunların düzgün seçilməsi barədə faydalı və praktiki məsləhətlər.",
