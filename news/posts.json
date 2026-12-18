@@ -1,5 +1,105 @@
 [
  {
+  "slug": "showband-group-korporativ-geceler-ucun-10-yaradici-eylence-i",
+  "title": "Showband Group: Korporativ gecələr üçün 10 yaradıcı əyləncə ideyası",
+  "description": "Showband Group-un təklif etdiyi 10 unikal korporativ gecə əyləncəsi, işçilərin motivasiyasını artırmaq və tədbiri yadda qalan etmək üçün ideyalar.",
+  "category": "Məsləhət",
+  "date": "2026-12-18",
+  "tags": [
+   "korporativ gecə",
+   "əyləncə ideyası",
+   "işçi motivasiyası",
+   "tədbir planlaşdırma",
+   "Bakı"
+  ],
+  "lead": "Bakıdakı korporativ tədbirlər üçün Showband Group-un hazırladığı 10 yaradıcı əyləncə ideyası işçilərin enerjisini yüksəldəcək və gecəni unudulmaz edəcək.",
+  "body": [
+   {
+    "h": "İlkin planlaşdırma və atmosfer yaratma"
+   },
+   {
+    "p": "Gecənin mövzusunu müəyyənləşdirmək, dekorasiyanı və işıqlandırmanı uyğunlaşdırmaq iştirakçıların ilk təəssüratını formalaşdırır. Musiqi seçimi və səhnə tərtibatı da atmosferin dinamikasını təmin edir."
+   },
+   {
+    "p": "Showband Group-un peşəkar komandası, müştərinin istəklərinə uyğun olaraq tematik musiqi və canlı performanslar təklif edir, bu da gecənin enerjisini yüksəldir."
+   },
+   {
+    "h": "Maraqlı oyunlar və interaktiv fəaliyyətlər"
+   },
+   {
+    "p": "İştirakçıları bir araya gətirən komandalararası oyunlar, quizlər və karaoke sessiyaları gecənin rəngarəngliyini artırır. Həm də foto kabinləri və sürpriz hədiyyələr ilə yadda qalan anlar yaradıla bilər."
+   }
+  ],
+  "reel": {
+   "caption": "Korporativ gecənizi unudulmaz etmək üçün 10 yaradıcı ideya – Showband Group ilə!"
+  },
+  "source": {
+   "name": "Showband Group",
+   "url": "https://showbandgroup.az/"
+  },
+  "image": "img/pk_toy.jpg",
+  "i18n": {
+   "ru": {
+    "title": "Showband Group: 10 креативных идей развлечений для корпоративных вечеров",
+    "description": "10 уникальных идей развлечений для корпоративов от Showband Group — отличный способ повысить мотивацию сотрудников и сделать мероприятие незабываемым.",
+    "lead": "Разработанные Showband Group 10 креативных идей для корпоративных мероприятий в Баку зарядят сотрудников энергией и сделают вечер незабываемым.",
+    "tags": [
+     "корпоративный вечер",
+     "идеи развлечений",
+     "мотивация сотрудников",
+     "организация мероприятий",
+     "Баку"
+    ],
+    "body": [
+     {
+      "h": "Первоначальное планирование и создание атмосферы"
+     },
+     {
+      "p": "Определение темы вечера, подбор декораций и освещения формируют у участников первое впечатление. Выбор музыки и оформление сцены также задают динамику общей атмосфере."
+     },
+     {
+      "p": "Профессиональная команда Showband Group предлагает тематическую музыку и живые выступления с учетом пожеланий клиента, что поднимает энергетику вечера на новый уровень."
+     },
+     {
+      "h": "Увлекательные игры и интерактивные активности"
+     },
+     {
+      "p": "Командные игры, квизы и караоке-сессии объединяют участников и делают вечер более ярким. Кроме того, создать памятные моменты помогут фотобудки и сюрпризы с подарками."
+     }
+    ]
+   },
+   "en": {
+    "title": "Showband Group: 10 Creative Entertainment Ideas for Corporate Parties",
+    "description": "10 unique corporate party entertainment ideas by Showband Group, designed to boost employee motivation and make the event unforgettable.",
+    "lead": "Developed by Showband Group for corporate events in Baku, these 10 creative entertainment ideas will elevate employees' energy and make the night unforgettable.",
+    "tags": [
+     "corporate party",
+     "entertainment ideas",
+     "employee motivation",
+     "event planning",
+     "Baku"
+    ],
+    "body": [
+     {
+      "h": "Initial planning and creating the atmosphere"
+     },
+     {
+      "p": "Defining the theme of the evening, matching the decor, and setting the lighting shape the participants' first impressions. Music selection and stage design also ensure the dynamic of the atmosphere."
+     },
+     {
+      "p": "Showband Group's professional team offers thematic music and live performances tailored to the client's wishes, which boosts the energy of the night."
+     },
+     {
+      "h": "Engaging games and interactive activities"
+     },
+     {
+      "p": "Team-building games, quizzes, and karaoke sessions bring participants together and add color to the evening. Additionally, photo booths and surprise gifts can help create memorable moments."
+     }
+    ]
+   }
+  }
+ },
+ {
   "slug": "spotify-platformasinda-suni-intellekt-mahnilarinin-gizli-yay",
   "title": "Spotify platformasında süni intellekt mahnılarının gizli yayımı",
   "description": "Böyük musiqi platformalarında süni intellekt tərəfindən yaradılan mahnıların xəbərdarlıq edilmədən yayıldığı, platformaların bu vəziyyətə qarşı tədbirlər görməsi bildirildi.",
