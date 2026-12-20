@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Ad günü · Neolit",
  "tg_message": 366,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "38db1565749d4ee88a6ec7a48a43b9b7",
+  "user": "showbandgroup"
+ }
 }
