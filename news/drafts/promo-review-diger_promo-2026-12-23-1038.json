@@ -17,9 +17,10 @@
  "video_title": "Showband Group — promo video",
  "tg_message": 385,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "fdd10f8199064b0c8aaa11ee00aa65b5",
   "user": "showbandgroup"
- }
+ },
+ "ig_id": "18116260304229213"
 }
