@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Showband Group — promo video",
  "tg_message": 385,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "fdd10f8199064b0c8aaa11ee00aa65b5",
+  "user": "showbandgroup"
+ }
 }
