@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Korporativ · Ofisdə sürpriz",
  "tg_message": 390,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "ef66b85435b34344831ce4a5f5f83fc5",
+  "user": "showbandgroup"
+ }
 }
