@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Showband Group — Bakıda toy və tədbirlər üçün canlı musiqi</title>
 <meta http-equiv="content-language" content="az">
+<script>(function(){if(document.documentElement.getAttribute("data-lang")||location.protocol==="file:")return;var q=(location.search.match(/[?&]lang=(az|ru|en)/)||[])[1],s;try{s=localStorage.getItem("sb_lang")}catch(e){}if(q==="az"){try{localStorage.setItem("sb_lang","az")}catch(e){}return}var t=q||s;if(t==="ru"||t==="en"){var r=location.search.replace(/([?&])lang=\w+&?/,"$1").replace(/[?&]$/,"");location.replace("/"+t+"/"+r+location.hash)}})()</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "EntertainmentBusiness", "name": "Showband Group", "alternateName": "Showband Group by Orxan Abbasov", "url": "https://showbandgroup.az/", "logo": "https://showbandgroup.az/img/logo.png", "image": "https://showbandgroup.az/img/hero_poster.webp", "description": "Toy, nişan, ad günü və korporativ tədbirlər üçün canlı musiqi, şou, DJ, səs və işıq. Bakı.", "telephone": "+994556118787", "priceRange": "₼₼", "address": {"@type": "PostalAddress", "addressLocality": "Bakı", "addressCountry": "AZ"}, "areaServed": {"@type": "City", "name": "Bakı"}, "founder": {"@type": "Person", "name": "Orxan Abbasov"}, "sameAs": ["https://www.instagram.com/showband_group/", "https://www.youtube.com/@ShowbandTour", "https://www.tiktok.com/@showband.group", "https://maps.google.com/?cid=837556168836382138"]}</script>
 <meta name="description" content="Showband Group — toy, nişan və tədbirlər üçün canlı musiqi, DJ, showman və səs-işıq. Bakıda və xaricdə — tarixinizi indi seçin.">
 <meta property="og:title" content="Showband Group — canlı musiqi və şou">
@@ -14,6 +15,8 @@
 <meta property="og:url" content="https://showbandgroup.az/">
 <link rel="canonical" href="https://showbandgroup.az/">
 <link rel="alternate" hreflang="az" href="https://showbandgroup.az/">
+<link rel="alternate" hreflang="ru" href="https://showbandgroup.az/ru/">
+<link rel="alternate" hreflang="en" href="https://showbandgroup.az/en/">
 <link rel="alternate" hreflang="x-default" href="https://showbandgroup.az/">
 <meta property="og:locale" content="az_AZ">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -488,7 +491,7 @@ var RV=[
  {u:'Kenan C.',t:'Çox maraqlı tedbir aparirlar, Ugurlar'},
  {u:'cekat.az',t:'Vəziyyəti yaxşı idarə edirlər.'}
 ];
-var LI={az:0,ru:1,en:2},L='az',li=0;try{var sl=localStorage.getItem('sb_lang');if(sl&&sl in LI)L=sl}catch(e){}var ql=(location.search.match(/[?&]lang=(az|ru|en)/)||[])[1];if(ql){L=ql;try{localStorage.setItem('sb_lang',L)}catch(e){}}
+var LI={az:0,ru:1,en:2},L='az',li=0,FL=document.documentElement.getAttribute('data-lang');if(FL in LI)L=FL;else try{var sl=localStorage.getItem('sb_lang');if(sl&&sl in LI)L=sl}catch(e){}var ql=FL?0:(location.search.match(/[?&]lang=(az|ru|en)/)||[])[1];if(ql){L=ql;try{localStorage.setItem('sb_lang',L)}catch(e){}}
 var t=function(k){return (T[k]||[k])[li]},pick=function(v){return Array.isArray(v)?v[li]:v};
 var EVF=null,CLF='all';
 function evById(id){return EV.filter(function(e){return e.id===id})[0]}
@@ -522,7 +525,8 @@ function apply(){ li=LI[L];document.documentElement.lang=L;document.querySelecto
  renderSv();renderPl();renderPk();renderCl();renderTm();renderRv();renderSteps();renderForm();setNt();buildMnav();$('msg').textContent='';$('wa').hidden=true;
  try{localStorage.setItem('sb_lang',L)}catch(e){}}
 var EVT;function selEv(id,scroll){EVF=id;clearTimeout(EVT);EVT=setTimeout(function(){EVF=null;renderPk()},4000);renderPl();renderPk();$('ftype').value=id;setNt();if(scroll)$('paket').scrollIntoView({behavior:'smooth'})}
-document.querySelectorAll('#lang button').forEach(function(b){b.onclick=function(){L=b.dataset.l;$('lang').hidden=true;apply()}});
+function goL(l){try{localStorage.setItem('sb_lang',l)}catch(e){}if(location.protocol!=='file:'&&l!==L){location.href=(l==='az'?'/':'/'+l+'/')+location.hash;return}L=l;apply()}
+document.querySelectorAll('#lang button').forEach(function(b){b.onclick=function(){$('lang').hidden=true;goL(b.dataset.l)}});
 $('lbtn').onclick=function(e){e.stopPropagation();$('lang').hidden=!$('lang').hidden};
 document.addEventListener('click',function(e){if(!e.target.closest('.ldd'))$('lang').hidden=true});
 function openS(){$('srch').hidden=false;$('sq').focus()}function closeS(){$('srch').hidden=true;$('sr').hidden=true;$('sq').value=''}
@@ -531,7 +535,7 @@ var onSc=function(){$('nav').classList.toggle('sc',scrollY>10)};addEventListener
 // mobile menu
 function buildMnav(){ $('mnav').innerHTML=[['#xidmet','n_xidmet'],['#paket','n_paket'],['#video','n_video'],['#komanda','n_komanda'],['#rey','n_rey'],[(L==='az'?'':L+'/')+'xeberler/','n_xeber'],['#elaqe','n_elaqe']].map(function(a){return '<a href="'+a[0]+'">'+t(a[1])+'</a>'}).join('')+'<div class="mlang">'+['az','ru','en'].map(function(l){return '<button data-l="'+l+'" class="'+(l===L?'on':'')+'">'+l.toUpperCase()+'</button>'}).join('')+'</div><a class="btn" href="#bron">'+t('cta')+'</a>';
  $('mnav').querySelectorAll('a').forEach(function(a){a.onclick=function(){$('mnav').hidden=true;$('burger').classList.remove('x')}});
- $('mnav').querySelectorAll('button').forEach(function(b){b.onclick=function(){L=b.dataset.l;apply()}})}
+ $('mnav').querySelectorAll('button').forEach(function(b){b.onclick=function(){goL(b.dataset.l)}})}
 $('burger').onclick=function(){var o=$('mnav').hidden;if(o)$('mnav').style.top=($('nav').getBoundingClientRect().bottom+8)+'px';$('mnav').hidden=!o;$('burger').classList.toggle('x',o)};
 // search
 var norm=function(s){return String(s).toLowerCase().replace(/ə/g,'e').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').normalize('NFD').replace(/[̀-ͯ]/g,'')};
@@ -575,6 +579,7 @@ $('crowd').innerHTML='<g fill="#050407">'+cs+'</g>';
 apply();
 })();
 </script>
+<script>if(document.documentElement.getAttribute("data-lang"))document.addEventListener("click",function(e){var a=e.target.closest("a[href^='#']");if(!a||e.defaultPrevented)return;var id=a.getAttribute("href").slice(1),el=id&&document.getElementById(id);e.preventDefault();if(el)el.scrollIntoView({behavior:"smooth"});else scrollTo({top:0,behavior:"smooth"});history.replaceState(null,"",location.pathname+location.search+(id?"#"+id:""))});</script>
 <script>if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");if(/^(https?:|mailto:|tel:|#)/.test(h))return;var p=h.split("#");if(p[0]===""||p[0].slice(-1)==="/"){p[0]+="index.html";e.preventDefault();location.href=p.join("#")}});</script>
 <!--VIEWS--><script>(function(){var A="https://showband-bot.murad-f6f.workers.dev/v",E=[].slice.call(document.querySelectorAll("[data-views]"));if(!E.length||location.protocol==="file:")return;
 var S=E.map(function(e){return e.dataset.views}).filter(function(v,i,a){return a.indexOf(v)===i});

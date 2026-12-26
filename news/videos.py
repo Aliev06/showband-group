@@ -5,6 +5,7 @@ build_news.py tərəfindən çağırılır."""
 import json, os, re
 from build_news import head, foot, SITE, CFG, E, w, ROOT
 from i18n_site import LANGS, pre, localize
+from videos_text import block as vtext
 
 WA = f'https://wa.me/{CFG["whatsapp"]}?text='
 
@@ -73,6 +74,7 @@ CSS = '''<style>
 .vc iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:20px;display:block;background:#000}
 .vc figcaption{margin-top:10px;font-weight:600;font-size:14px;line-height:1.35}
 .vc figcaption span{display:block;color:var(--mute);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.vtx{max-width:720px;margin-top:48px}.vtx h2{font:700 24px/1.3 var(--d);margin:0 0 14px}.vtx p{font-size:16px;line-height:1.7;color:#d6d6de;margin:0 0 14px}.vtx a{color:var(--fg)}
 .vbt{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 @media(max-width:1000px){.vg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.vg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vc figcaption{font-size:13px}}
@@ -153,6 +155,7 @@ def page(slug, items, allc, cur, lang='az'):
  </section>
  <nav class="vcat" aria-label="{catw}">{tabs}</nav>
  <div class="vg">{grid}</div>
+ {vtext(cur[0] if cur else '', lang, rel)}
  <aside class="cta">
   <div><span class="k">Showband Group</span><h2>Tarixinizi <em>bron</em> edin</h2><p>Tarix, məkan və tədbir növünü yazın — paketi və qiyməti dəqiqləşdirək.</p></div>
   <div class="cb"><a class="btn" href="{rel}#bron">Tarix seç</a><a class="btn o" href="{wa}" target="_blank" rel="noopener">WhatsApp</a></div>

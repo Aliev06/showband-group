@@ -44,6 +44,19 @@ def main():
         pg.evaluate("try{localStorage.removeItem('sb_lang')}catch(e){}")
         pg.reload(); pg.wait_for_timeout(800)
         html = pg.evaluate("ids => { const o = {}; ids.forEach(i => { const e = document.getElementById(i); if (e) o[i] = e.innerHTML }); return o }", IDS)
+        # RU / EN ana səhifələri üçün (news/home_i18n.py istifadə edir): bloklar, data-i mətnləri, placeholder-lər
+        i18n = {}
+        base = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+        for lang in ('ru', 'en'):
+            body = src.replace('<html lang="az">', f'<html lang="az" data-lang="{lang}">', 1)
+            pg.unroute('**/index.html*')
+            pg.route('**/index.html*', lambda r, *_a, b=body: r.fulfill(body=b, content_type='text/html; charset=utf-8'))
+            pg.goto(base + '?pre=' + lang); pg.wait_for_timeout(800)
+            i18n[lang] = pg.evaluate('''([l, ids]) => { const o = {pre: {}, i: {}, ph: {}};
+                ids.forEach(i => { const e = document.getElementById(i); if (e) o.pre[i] = e.innerHTML });
+                document.querySelectorAll('[data-i]').forEach(e => { o.i[e.dataset.i] = e.innerHTML });
+                document.querySelectorAll('[data-ph]').forEach(e => { o.ph[e.dataset.ph] = e.placeholder });
+                return o }''', [lang, IDS])
         b.close()
     srv.shutdown()
 
@@ -53,6 +66,13 @@ def main():
         h = re.sub(r'<!--/?pre:[a-z]+-->', '', h)
         src = src[:src.index(a) + len(a)] + h + src[src.index(z):]
     open(INDEX, 'w', encoding='utf-8').write(src)
+    import json
+    for d in i18n.values():
+        for k in d['pre']: d['pre'][k] = re.sub(r'<!--/?pre:[a-z]+-->', '', d['pre'][k])
+    json.dump(i18n, open(os.path.join(ROOT, 'news', 'home_i18n.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import home_i18n; home_i18n.build()
+    except Exception as e: print('home_i18n:', e)
     print('prerender:', ', '.join(f'{k} {len(v)}' for k, v in html.items()))
 
 

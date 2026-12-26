@@ -214,6 +214,7 @@ def article(p0, lang='az'):
  </aside>
  <section class="more"><h2>{T["more"]}</h2><div class="ng">{"".join(card(x, rel, False, lang) for x in rel_posts)}</div></section>
 ''' + foot(rel)
+    if not own(p0): html_ = html_.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"', 1)
     return localize(html_, lang, rel, f'xeberler/{p["slug"]}/')
 
 def listing(lang='az'):
@@ -245,13 +246,18 @@ c.forEach(function(k){{var s=!f||k.dataset.cat===f;k.hidden=!s;if(s)n++}});e.hid
 ''' + foot(rel)
     return localize(html_, lang, rel, 'xeberler/')
 
+def own(p):
+    """Öz xəbərimiz (Showband tədbirləri)? Başqa saytdan götürülən xəbərlər Google-da indekslənmir (noindex, sitemap-da yoxdur) —
+    Instagram/TikTok üçün paylaşılmağa davam edir."""
+    return not p.get('source') or p['source'].get('name') == 'Showband Group'
+
 def rss():
-    items = ''.join(f'''<item><title>{E(p["title"])}</title><link>{SITE}/xeberler/{p["slug"]}/</link><guid>{SITE}/xeberler/{p["slug"]}/</guid><pubDate>{dt.datetime.fromisoformat(p["date"]).strftime("%a, %d %b %Y 09:00:00 +0400")}</pubDate><description>{E(p["description"])}</description><category>{E(p["category"])}</category></item>''' for p in POSTS[:30])
+    items = ''.join(f'''<item><title>{E(p["title"])}</title><link>{SITE}/xeberler/{p["slug"]}/</link><guid>{SITE}/xeberler/{p["slug"]}/</guid><pubDate>{dt.datetime.fromisoformat(p["date"]).strftime("%a, %d %b %Y 09:00:00 +0400")}</pubDate><description>{E(p["description"])}</description><category>{E(p["category"])}</category></item>''' for p in [q for q in POSTS if own(q)][:30])
     return f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Showband Group — Musiqi xəbərləri</title><link>{SITE}/xeberler/</link><description>Musiqi xəbərləri</description><language>az</language>{items}</channel></rss>'
 
 def sitemap():
     today = dt.date.today().isoformat()
-    urls = [(SITE + '/', today, '1.0')] + [(f'{SITE}/{l}xeberler/', POSTS[0]['date'] if POSTS else today, '0.8') for l in ('', 'ru/', 'en/')]
+    urls = [(SITE + '/', today, '1.0'), (SITE + '/ru/', today, '0.9'), (SITE + '/en/', today, '0.9')] + [(f'{SITE}/{l}xeberler/', POSTS[0]['date'] if POSTS else today, '0.8') for l in ('', 'ru/', 'en/')]
     urls += [(f'{SITE}/{l}{s}/', today, '0.9' if not l else '0.8') for l in ('', 'ru/', 'en/') for s in ('toy', 'korporativ', 'ad-gunu')]  # xidmət səhifələri (pages.py, az/ru/en)
     try:
         import paketler; urls += [(f'{SITE}/{paketler.pre(l)}paket/{p["slug"]}/', today, '0.8' if l == 'az' else '0.7') for l in paketler.LANGS for p in paketler.P]  # paket səhifələri (az/ru/en)
@@ -259,7 +265,7 @@ def sitemap():
     try:
         import videos; urls += [(f'{SITE}/{s}/', today, '0.7') for s in videos.build()]  # video səhifələri (videos.py)
     except Exception as e: print('videos:', e)
-    urls += [(f'{SITE}/{l}xeberler/{p["slug"]}/', p.get('updated', p['date']), '0.6') for l in ('', 'ru/', 'en/') for p in POSTS]
+    urls += [(f'{SITE}/{l}xeberler/{p["slug"]}/', p.get('updated', p['date']), '0.6') for l in ('', 'ru/', 'en/') for p in POSTS if own(p)]
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
         f' <url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{pr}</priority></url>\n' for u, d, pr in urls) + '</urlset>\n'
 
@@ -300,6 +306,7 @@ if __name__ == '__main__':
                 except Exception as e: print('silinmədi:', dname, e)
     w('xeberler/rss.xml', rss()); w('sitemap.xml', sitemap())
     home_block()
+    import home_i18n; home_i18n.build()  # /ru/ və /en/ ana səhifələri
     import pages; pages.build()
     import videos; videos.build()
     w('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
