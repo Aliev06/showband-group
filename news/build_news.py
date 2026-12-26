@@ -163,7 +163,7 @@ def cover(p, big=False, rel='', lang='az'):
 def card(p, rel, big=False, lang='az'):
     p = tp(p, lang)
     return (f'<a class="nc{" big" if big else ""}" href="{rel}xeberler/{p["slug"]}/" data-cat="{E(p["category"])}">{cover(p, big, rel, lang)}'
-            f'<div class="nb"><small>{fdate(p["date"], lang)} · {mins(p)} {NT[lang]["mn"]}<span class="vw" data-views="{p["slug"]}" hidden> · 👁 <b></b></span></small><h3>{E(p["title"])}</h3><p>{E(p["description"])}</p></div></a>')
+            f'<div class="nb"><small>{fdate(p["date"], lang)} · {mins(p)} {NT[lang]["mn"]}</small><h3>{E(p["title"])}</h3><p>{E(p["description"])}</p></div></a>')
 
 def article(p0, lang='az'):
     from i18n_site import pre, localize
@@ -282,7 +282,7 @@ def home_block():
     def one(p0, lang):
         p = tp(p0, lang); pre = '' if lang == 'az' else lang + '/'
         return (f'<a class="nwc" href="{pre}xeberler/{p["slug"]}/">' + (f'<div class="cv ph"><img src="{E(p["image"])}" alt="{E(p["title"])}" loading="lazy"><span>{E(p["category"])}</span></div>' if p.get('image') else f'<div class="cv" style="background:{grad(p["category"])}"><span>{E(p["category"])}</span><b>{E(p["title"])}</b><i>{NT[lang]["badge"]}</i></div>') +
-                f'<div class="nb"><small>{fdate(p["date"], lang)}<span class="vw" data-views="{p["slug"]}" hidden> · 👁 <b></b></span></small><h3>{E(p["title"])}</h3></div></a>')
+                f'<div class="nb"><small>{fdate(p["date"], lang)}</small><h3>{E(p["title"])}</h3></div></a>')
     # hər dil üçün ayrıca qrup; görünən qrup <html lang> ilə seçilir (ana səhifənin apply() funksiyası lang-ı dəyişir)
     cards = ('<style>.nwl{display:contents}html[lang=az] .nwl:not([data-l=az]),html[lang=ru] .nwl:not([data-l=ru]),html[lang=en] .nwl:not([data-l=en]){display:none}</style>'
              + ''.join(f'<div class="nwl" data-l="{l}">' + ''.join(one(p, l) for p in POSTS[:3]) + '</div>' for l in ('az', 'ru', 'en')))
