@@ -52,7 +52,7 @@ def localize(html, lang, rel, path):
     html = html.replace('<h2>Tarixinizi <em>bron</em> edin</h2>', f'<h2>{u["cta_h"]}</h2>').replace(
         '<p>Tarix, məkan və tədbir növünü yazın — paketi və qiyməti dəqiqləşdirək.</p>', f'<p>{u["cta_p"]}</p>')
     # xidmət / video səhifələrinə linklər həmin dildə qalsın
-    for s in ('toy/', 'korporativ/', 'ad-gunu/', 'videolar/', 'paket/'):
+    for s in ('toy/', 'korporativ/', 'ad-gunu/', 'videolar/', 'paket/', 'nisan/', 'dj/', 'canli-musiqi/', 'showman/', 'instrumental-band/'):
         html = html.replace(f'href="{rel}{s}', f'href="{rel}{pre(lang)}{s}')
     html = re.sub(r'href="' + re.escape(rel) + r'xeberler/(?!news\.css|rss\.xml)', f'href="{rel}{pre(lang)}xeberler/', html)
     # ana səhifə linkləri seçilmiş dildə açılsın

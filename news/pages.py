@@ -2,7 +2,8 @@
 """Showband Group — xidmət səhifələri (SEO): /toy/, /korporativ/, /ad-gunu/, /son-zeng/
 build_news.py tərəfindən çağırılır; sitemap-ə də o əlavə edir."""
 import json, re
-from build_news import head, foot, SITE, CFG, E, w
+import os
+from build_news import head, foot, SITE, CFG, E, w, ROOT
 from i18n_site import LANGS, pre, localize
 import pages_i18n as I
 
@@ -101,6 +102,12 @@ SEO = {
           ('Ad günü kiçik məkanda da keçirilə bilər?', 'Bəli, məkanın ölçüsünə görə səs və işıq avadanlığını uyğunlaşdırırıq — restoran, kafe və ya digər məkan.')]},
 }
 
+# əlavə səhifələr: /dj/, /canli-musiqi/, /showman/, /instrumental-band/, /nisan/
+import pages_more as M
+PAGES += M.PAGES; SEO.update(M.SEO); PKMAP.update(M.PKMAP)
+for _l in ('ru', 'en'):
+    I.PAGES[_l].update(M.I18N[_l]); I.SEO[_l].update(M.SEO_I18N[_l]); I.UI[_l]['extra'].update(M.EXTRA[_l]); I.UI[_l]['links'].update(M.LINKS[_l])
+
 CSS = '''<style>
 .svx{max-width:1180px;margin:0;padding-top:24px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto 1fr;grid-template-areas:"a v" "b v";column-gap:64px;align-items:start}
 .sva{grid-area:a}.svb{grid-area:b}.svv{grid-area:v}
@@ -128,7 +135,7 @@ CSS = '''<style>
 
 
 def links(rel, cur='', lang='az'):
-    names = {'toy': 'Toy və nişan', 'korporativ': 'Korporativ', 'ad-gunu': 'Ad günü və party'} if lang == 'az' else I.UI[lang]['links']
+    names = dict({'toy': 'Toy və nişan', 'korporativ': 'Korporativ', 'ad-gunu': 'Ad günü və party'}, **M.LINKS['az']) if lang == 'az' else I.UI[lang]['links']
     return '<div class="svl">' + ''.join(f'<a class="btn o sm" href="{rel}{s}/">{n}</a>' for s, n in names.items() if s != cur) + '</div>'
 
 
@@ -174,7 +181,7 @@ def page(p0, lang='az'):
     <h1>{p["h1"]}</h1>
     <p class="lead">{E(p["lead"])}</p>
    </div>
-   <div class="svv"><video controls playsinline preload="none" poster="{rel}video/ev_{p["video"]}_hd.jpg" src="{rel}video/ev_{p["video"]}.mp4" aria-label="{E(plain)} — {L["video"]}"></video></div>
+   <div class="svv"><video controls playsinline preload="none" poster="{rel}video/ev_{p["video"]}{"_hd" if os.path.exists(os.path.join(ROOT, "video", "ev_" + p["video"] + "_hd.jpg")) else ""}.jpg" src="{rel}video/ev_{p["video"]}.mp4" aria-label="{E(plain)} — {L["video"]}"></video></div>
    <div class="svb">
     <h2>{L["pk"]}</h2>
     <div class="pkbs">{"".join(pkblock(i, rel, lang) for i in pk_ids)}</div>

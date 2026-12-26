@@ -12,7 +12,7 @@ VT = {
            'Toyda canlı band, saksafon, nağara, saz və DJ birləşir — həm milli, həm müasir repertuar. Ssenari əvvəlcədən yazılır: hansı mahnı nə vaxt səslənəcək, sürprizlər nə vaxt olacaq. Nişan üçün də eyni komanda ilə proqram hazırlayırıq.'], 'toy'),
   'instrumental-band': ('İnstrumental band videoları',
           ['İnstrumental band — vokalsız, canlı alətlərlə ifa: saksafon, nağara, saz və ritm alətləri. Qonaqların qarşılanması, şam yeməyi və ya tədbirin rəsmi hissəsi üçün fon musiqisi, sonra isə enerjili şou nömrələri.',
-           'Band toy, nişan, korporativ və ad günü proqramına əlavə oluna bilər, ayrıca çıxış kimi də sifariş edilir. Videolara baxın və tədbirinizin hansı hissəsində canlı ifa istədiyinizi yazın.'], ''),
+           'Band toy, nişan, korporativ və ad günü proqramına əlavə oluna bilər, ayrıca çıxış kimi də sifariş edilir. Videolara baxın və tədbirinizin hansı hissəsində canlı ifa istədiyinizi yazın.'], 'instrumental-band'),
   'korporativ': ('Korporativ tədbir videoları',
           ['Korporativ videolarda şirkət gecələri, təqdimatlar və bayram proqramlarından anlar var: aparıcı, interaktiv oyunlar, canlı musiqi və diskoteka. Rəsmi hissədən əyləncəyə keçid ssenaridə əvvəlcədən planlanır.',
            'Səhnə, işıq və dekor şirkətin brend rənglərinə uyğun hazırlanır. Yeni il korporativləri üçün dekabr tarixləri tez dolur, ona görə 1–2 ay əvvəl yazmağı məsləhət görürük.'], 'korporativ'),
@@ -38,7 +38,7 @@ VT = {
            'На свадьбе живой бэнд, саксофон, нагара, саз и DJ работают вместе — национальный и современный репертуар. Сценарий пишется заранее: какая песня и когда звучит, когда сюрпризы. Помолвку готовим той же командой.'], 'toy'),
   'instrumental-band': ('Видео инструментального бэнда',
           ['Инструментальный бэнд — живые инструменты без вокала: саксофон, нагара, саз и ритм-секция. Фоновая музыка для встречи гостей, ужина или официальной части, а затем энергичные шоу-номера.',
-           'Бэнд можно добавить к программе свадьбы, помолвки, корпоратива или дня рождения, а можно заказать отдельным выступлением. Посмотрите видео и напишите, в какой части вечера нужна живая музыка.'], ''),
+           'Бэнд можно добавить к программе свадьбы, помолвки, корпоратива или дня рождения, а можно заказать отдельным выступлением. Посмотрите видео и напишите, в какой части вечера нужна живая музыка.'], 'instrumental-band'),
   'korporativ': ('Видео с корпоративов',
           ['В корпоративных видео — моменты с вечеров компаний, презентаций и праздничных программ: ведущий, интерактивные игры, живая музыка и дискотека. Переход от официальной части к развлекательной заранее заложен в сценарий.',
            'Сцена, свет и декор готовятся в фирменных цветах компании. Декабрьские даты под новогодние корпоративы разбирают быстро, поэтому советуем писать за 1–2 месяца.'], 'korporativ'),
@@ -64,7 +64,7 @@ VT = {
            'At a wedding the live band, saxophone, naghara, saz and DJ play together — national and modern repertoire. The script is written in advance: which song plays when and when the surprises happen. We prepare engagements with the same team.'], 'toy'),
   'instrumental-band': ('Instrumental band videos',
           ['The instrumental band plays live instruments without vocals: saxophone, naghara, saz and rhythm section. Background music for welcoming guests, dinner or the formal part, followed by high-energy show numbers.',
-           'The band can be added to a wedding, engagement, corporate or birthday programme, or booked as a separate performance. Watch the videos and tell us which part of your event needs live music.'], ''),
+           'The band can be added to a wedding, engagement, corporate or birthday programme, or booked as a separate performance. Watch the videos and tell us which part of your event needs live music.'], 'instrumental-band'),
   'korporativ': ('Corporate event videos',
           ['The corporate videos show moments from company nights, presentations and holiday programmes: the host, interactive games, live music and the disco. The move from the formal part to the entertainment is planned in the script in advance.',
            'The stage, lighting and decor are prepared in your company\'s brand colours. December dates for New Year corporate parties go fast, so we recommend writing 1–2 months ahead.'], 'korporativ'),
@@ -86,7 +86,8 @@ VT = {
 SVC = {'az': 'Ətraflı: {} səhifəsi', 'ru': 'Подробнее: страница «{}»', 'en': 'More: {} page'}
 SVN = {'toy': ['Toy və nişan', 'Свадьба и помолвка', 'Weddings & engagements'],
        'korporativ': ['Korporativ', 'Корпоратив', 'Corporate events'],
-       'ad-gunu': ['Ad günü və party', 'День рождения и party', 'Birthdays & parties']}
+       'ad-gunu': ['Ad günü və party', 'День рождения и party', 'Birthdays & parties'],
+       'instrumental-band': ['İnstrumental band', 'Инструментальный бэнд', 'Instrumental band']}
 
 
 def block(slug, lang, rel):

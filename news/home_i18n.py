@@ -39,9 +39,10 @@ def one(src, lang, data):
     s = s.replace(f'<meta property="og:url" content="{SITE}/">', f'<meta property="og:url" content="{SITE}/{lang}/">', 1)
     s = s.replace(f'<link rel="canonical" href="{SITE}/">', f'<link rel="canonical" href="{SITE}/{lang}/">', 1)
     s = s.replace('<meta property="og:locale" content="az_AZ">', f'<meta property="og:locale" content="{m["locale"]}">', 1)
-    ft = {'ru': ['Свадьба и помолвка', 'Корпоратив', 'День рождения'], 'en': ['Weddings & engagements', 'Corporate', 'Birthday']}[lang]
-    s = s.replace('<div class="pt"><a href="toy/">Toy və nişan</a> · <a href="korporativ/">Korporativ</a> · <a href="ad-gunu/">Ad günü</a></div>',
-                  f'<div class="pt"><a href="{lang}/toy/">{ft[0]}</a> · <a href="{lang}/korporativ/">{ft[1]}</a> · <a href="{lang}/ad-gunu/">{ft[2]}</a></div>', 1)
+    ft = {'ru': ['Свадьба и помолвка', 'Корпоратив', 'День рождения', 'Помолвка', 'DJ', 'Живая музыка', 'Шоумен', 'Инструментальный бэнд'],
+          'en': ['Weddings & engagements', 'Corporate', 'Birthday', 'Engagement', 'DJ', 'Live music', 'Showman', 'Instrumental band']}[lang]
+    sl = ['toy', 'korporativ', 'ad-gunu', 'nisan', 'dj', 'canli-musiqi', 'showman', 'instrumental-band']
+    s = re.sub(r'<div class="pt"><a href="toy/">.*?</div>', lambda _m: '<div class="pt">' + ' · '.join(f'<a href="{lang}/{x}/">{n}</a>' for x, n in zip(sl, ft)) + '</div>', s, count=1)
     s = s.replace('<meta http-equiv="content-language" content="az">', f'<meta http-equiv="content-language" content="{lang}">', 1)
     # JS-in qurduğu bloklar (xidmətlər, paketlər, kliplər, komanda, rəylər, addımlar, forma)
     for k, h in data.get('pre', {}).items():
