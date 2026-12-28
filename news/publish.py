@@ -106,12 +106,18 @@ GRAPH = 'https://graph.facebook.com/v21.0'  # Facebook Login for Business tokeni
 
 
 # Instagram hesabları: (ad, token env, user id env / sabit id). Token olmayan hesab ötürülür.
-ACCOUNTS = [('showband_group', 'IG_TOKEN', None), ('showmanorxan', 'IG_TOKEN_ORXAN', '17841400501425476')]
-ACC = {'tok': '', 'uid': ''}
+# feed=False — yalnız Reels bölməsi; True — həm də profilin əsas lentinə
+ACCOUNTS = [('showband_group', 'IG_TOKEN', None, False), ('showmanorxan', 'IG_TOKEN_ORXAN', '17841400501425476', False),
+            ('showband_az', 'IG_TOKEN_AZ', 'IG_USER_ID_AZ', True)]
+ACC = {'tok': '', 'uid': '', 'feed': False}
 
 
 def accounts():
-    return [(n, env(t), u or env('IG_USER_ID')) for n, t, u in ACCOUNTS if env(t)]
+    out = []
+    for n, t, u, feed in ACCOUNTS:
+        uid = env('IG_USER_ID') if u is None else (env(u) if u.startswith('IG_') else u)
+        if env(t) and uid: out.append((n, env(t), uid, feed))
+    return out
 
 
 def graph(path, params, method='POST'):
@@ -142,7 +148,7 @@ def ig_publish(d, again=True):
         if not local: raise TimeoutError('video saytda hələ yoxdur')
     # video faylını birbaşa Meta-ya yükləyirik (resumable upload) — URL-dən yükləmə xətalarından qaçmaq üçün
     c = graph(f'{ACC["uid"]}/media', {'media_type': 'REELS', 'upload_type': 'resumable', 'caption': d.get('ig_caption', ''),
-                                             'share_to_feed': 'false',  # yalnız Reels bölməsi
+                                             'share_to_feed': 'true' if ACC['feed'] else 'false',  # hesab ayarına görə
                                              'thumb_offset': '3000'})  # örtük: 3-cü saniyə (kart tam görünür)
     fn = os.path.join(ROOT, 'reels', d['slug'] + '.mp4'); data = open(fn, 'rb').read()
     req = urllib.request.Request(c.get('uri') or f'https://rupload.facebook.com/ig-api-upload/v21.0/{c["id"]}', data=data, method='POST',
@@ -170,9 +176,9 @@ def ig_queue():
         if d.get('ig_status') != 'queued': continue
         done = d.setdefault('ig_done', {}); msgs = []; wait = False
         if d.get('ig_id') and 'showband_group' not in done: done['showband_group'] = d['ig_id']  # köhnə qaralamalar
-        for name, tok, uid in accounts():
+        for name, tok, uid, feed in accounts():
             if name in done: continue
-            ACC.update(tok=tok, uid=uid); tries = d.setdefault('ig_tries_' + name, 0)
+            ACC.update(tok=tok, uid=uid, feed=feed); tries = d.setdefault('ig_tries_' + name, 0)
             try:
                 done[name] = ig_publish(d); msgs.append(f'📲 Instagram ({name}) paylaşıldı: {d["title"]}')
             except TimeoutError:
@@ -182,7 +188,7 @@ def ig_queue():
                 if tries + 1 < 4 and '2207' in str(e):
                     print('  Meta xətası, yenidən cəhd olunacaq:', name, e); wait = True; continue
                 done[name] = 'error: ' + str(e)[:200]; msgs.append(f'⚠️ Instagram ({name}) xətası: {d["title"]}\n{str(e)[:200]}')
-        if not wait and all(n in done for n, _, _ in accounts()):
+        if not wait and all(a[0] in done for a in accounts()):
             d['ig_status'] = 'done' if any(not str(v).startswith('error') for v in done.values()) else 'error'
             d['ig_id'] = done.get('showband_group', d.get('ig_id'))
         json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -193,7 +199,7 @@ def ig_queue():
 
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--ig-check':  # tokenin növünü yoxlayır (tokeni çap etmir)
-        for name, tok, uid in accounts():
+        for name, tok, uid, _ in accounts():
             host, path, f = 'graph.facebook.com', uid, 'username,media_count'
             try:
                 q = urllib.parse.urlencode({'fields': f, 'access_token': tok})
