@@ -352,7 +352,7 @@ def panel():
         'Avtomatik: <b>10:00</b> — ⭐ Showband promo · <b>11:30</b> — ✉️ şirkətlərə məktublar · <b>17:00</b> — 📰 xəbər\n\n'
         'Düymələr aşağıda, yazı sətrinin üstündədir:\n⭐ <b>Promo video</b> — Showband haqqında Reels\n📰 <b>Xəbər</b> — yeni xəbər + Reels\n'
         '🎬 <b>Yeni video</b> — YouTube Shorts linki → sayt və promo\n📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək\n'
-        '✉️ <b>Şirkətlərə məktub</b> — MDB, Türkiyə, Körfəz: 5 yeni şirkət tap, məktubu təsdiqlə və göndər'})
+        '✉️ <b>Şirkətlərə məktub</b> — MDB, Türkiyə, Körfəz: daha 5 şirkət tap və məktub göndər (hər gün 11:30 avtomatik 15 məktub)'})
 
 
 def get_promo(**kw):

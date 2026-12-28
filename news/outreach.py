@@ -1,7 +1,7 @@
 """Şirkətlərə məktub botu (MDB, Türkiyə, Körfəz).
 
-Hər gün: şirkət tapır (Gemini + Google Search) → saytından e-poçtu götürür → AI fərdi məktub yazır →
-Telegram-a kart göndərir: ✅ Göndər / ✏️ Dəyiş / ⏭ Keç. Orxan «Göndər» basmasa heç nə getmir.
+Hər gün: şirkət tapır (Groq veb-axtarış) → saytından e-poçtu götürür → AI fərdi məktub yazır → dərhal göndərir
+(Orxanın istəyi ilə təsdiqsiz) → Telegram «✉️ Məktublar» mövzusuna günün hesabatı.
 Göndəriş Brevo ilə info@showbandgroup.az adından; cavablar info@ → showbandtour@gmail.com.
 
 python news/outreach.py daily [N]   — yeni şirkətlər tap və kartları göndər
@@ -259,11 +259,29 @@ def post_card(st, cid):
     c['msg'] = m['message_id']
 
 
-def daily(n=12, notify=True):
+def send_one(st, cid):
+    c = st['cos'][cid]
+    try:
+        c['mid'] = brevo_send(c); c['status'] = 'sent'
+        c['sent'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'); return True
+    except Exception as x:
+        c['err'] = (x.read().decode()[:200] if hasattr(x, 'read') else str(x)[:200]); print('   ! göndərilmədi:', c['email'], c['err'])
+        return False
+
+
+def daily(n=15, notify=True):
+    """Avtomatik rejim (Orxanın istəyi): təsdiqsiz — tapır, yazır, dərhal göndərir; sonda Telegram-a hesabat."""
     if notify: tg().topic('mail')
-    st = load(); made = 0; tries = 0
+    st = load(); made = 0; tries = 0; sent = []
+    for cid, c in list(st['cos'].items()):            # əvvəlki təsdiq gözləyən kartlar da gedir
+        if c['status'] != 'draft': continue
+        try: c['subject'], c['body'] = letter(c)          # köhnə qaralamaları yeni qaydalarla yenidən yaz
+        except Exception as e: print('   ! məktub:', e); continue
+        if send_one(st, cid): sent.append(cid)
+        time.sleep(10)
+    save(st)
     seen = set(st['domains'])
-    while made < n and tries < 8:
+    while made < n and tries < 10:
         city, country, lang, seg = QUERIES[st['qi'] % len(QUERIES)]; st['qi'] += 1; tries += 1
         print(f'🔎 {seg} · {city}')
         for co in companies(city, country, seg, lang=lang):
@@ -276,22 +294,26 @@ def daily(n=12, notify=True):
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
             if not mails: print('   – e-poçt yoxdur:', d); continue
+            if any(x.get('email') == mails[0] for x in st['cos'].values()): continue
             cid = hashlib.md5(d.encode()).hexdigest()[:8]
             c = {'name': co['name'], 'website': co['website'], 'email': mails[0], 'alt': mails[1:4], 'title': title[:120],
                  'city': city, 'country': country, 'lang': lang, 'seg': seg, 'status': 'draft', 'at': dt.date.today().isoformat()}
             try: c['subject'], c['body'] = letter(c)
             except Exception as e: print('   ! məktub:', e); continue
-            st['cos'][cid] = c; made += 1; print('   ✓', d, mails[0])
-            if notify:
-                try: post_card(st, cid)
-                except Exception as e: print('   ! tg:', e)
+            if re.search(r'\[|\{|lorem|placeholder|XXX', c['body'], re.I): print('   ! şübhəli mətn, keçildi'); continue
+            st['cos'][cid] = c; made += 1
+            if send_one(st, cid): sent.append(cid); print('   ✉️', d, mails[0])
             save(st)
+            time.sleep(20)                                   # göndərişlər arasında fasilə
     save(st)
-    if notify:
-        sent = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
-        tg().api('sendMessage', {'chat_id': tg().env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML',
-                                 'text': f'📬 <b>Bu gün {made} yeni şirkət</b> — hər kartda «✅ Göndər» basın.\nİndiyə qədər göndərilib: {sent}',
-                                 'reply_markup': {'inline_keyboard': [[{'text': '➕ Daha 5 şirkət tap', 'callback_data': 'ob:more:5'}]]}})
+    if notify and sent:
+        total = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
+        rows = [f'• {html.escape(st["cos"][k]["name"])} — {html.escape(st["cos"][k]["city"])} — <code>{html.escape(st["cos"][k]["email"])}</code>' for k in sent]
+        txt = f'📬 <b>Bu gün {len(sent)} şirkətə məktub göndərildi</b>\n\n' + '\n'.join(rows)
+        txt += f'\n\nCəmi göndərilib: {total}. Cavablar — info@showbandgroup.az (showbandtour@gmail.com).'
+        tg().api('sendMessage', {'chat_id': tg().env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML', 'disable_web_page_preview': True,
+                                 'text': txt[:4000], 'reply_markup': {'inline_keyboard': [[{'text': '👁 Nümunə məktub', 'callback_data': f'ob:v:{sent[-1]}'},
+                                                                                          {'text': '➕ Daha 5 şirkət', 'callback_data': 'ob:more:5'}]]}})
     return made
 
 
@@ -302,6 +324,8 @@ def on_cb(e):
         t.say('⏳ Şirkətlər axtarılır… 2–4 dəqiqə'); daily(int(cid) if cid.isdigit() else 5); return
     st = load(); c = st['cos'].get(cid)
     if not c: t.say('⚠️ Bu kart artıq yoxdur.'); return
+    if act == 'v':
+        t.api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'disable_web_page_preview': True, 'text': card_text(c)}); return
     if c['status'] in ('sent', 'skipped'): return
     if act == 'x':
         c['status'] = 'skipped'; save(st); t.drop(chat, mid); return
