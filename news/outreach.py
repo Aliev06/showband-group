@@ -1,0 +1,294 @@
+"""Şirkətlərə məktub botu (MDB, Türkiyə, Körfəz).
+
+Hər gün: şirkət tapır (Gemini + Google Search) → saytından e-poçtu götürür → AI fərdi məktub yazır →
+Telegram-a kart göndərir: ✅ Göndər / ✏️ Dəyiş / ⏭ Keç. Orxan «Göndər» basmasa heç nə getmir.
+Göndəriş Brevo ilə info@showbandgroup.az adından; cavablar info@ → showbandtour@gmail.com.
+
+python news/outreach.py daily [N]   — yeni şirkətlər tap və kartları göndər
+python news/outreach.py find CITY   — yoxlama: yalnız axtarış, Telegram-sız
+Açarlar: GEMINI_API_KEY (+Groq/OpenRouter ehtiyat), BREVO_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID
+"""
+import html, json, os, re, ssl, sys, time, hashlib, urllib.request, urllib.parse, datetime as dt
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import write  # noqa: E402  (gemini(), secret(), parse_json())
+
+STATE = os.path.join(HERE, 'outreach.json')
+SENDER = {'name': 'Showband Group', 'email': 'info@showbandgroup.az'}
+UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36'
+
+# (şəhər, ölkə, dil, axtarış növləri)
+RU = ['ивент-агентство', 'свадебное агентство', 'агентство корпоративных мероприятий']
+TR = ['organizasyon şirketi', 'düğün organizasyon firması', 'kurumsal etkinlik ajansı']
+EN = ['event management company', 'wedding planner', 'corporate events agency']
+TARGETS = [
+    ('Москва', 'Россия', 'ru', RU + ['организация азербайджанской свадьбы']), ('Санкт-Петербург', 'Россия', 'ru', RU),
+    ('Казань', 'Россия', 'ru', RU), ('Екатеринбург', 'Россия', 'ru', RU), ('Новосибирск', 'Россия', 'ru', RU),
+    ('Алматы', 'Казахстан', 'ru', RU), ('Астана', 'Казахстан', 'ru', RU), ('Ташкент', 'Узбекистан', 'ru', RU),
+    ('Тбилиси', 'Грузия', 'ru', RU), ('Батуми', 'Грузия', 'ru', RU), ('Бишкек', 'Кыргызстан', 'ru', RU),
+    ('Минск', 'Беларусь', 'ru', RU), ('Ереван', 'Армения', 'ru', []),  # boş — keçilir
+    ('İstanbul', 'Türkiye', 'tr', TR), ('Ankara', 'Türkiye', 'tr', TR), ('İzmir', 'Türkiye', 'tr', TR),
+    ('Antalya', 'Türkiye', 'tr', TR), ('Bursa', 'Türkiye', 'tr', TR),
+    ('Dubai', 'UAE', 'en', EN), ('Abu Dhabi', 'UAE', 'en', EN), ('Doha', 'Qatar', 'en', EN),
+    ('Riyadh', 'Saudi Arabia', 'en', EN), ('Kuwait City', 'Kuwait', 'en', EN), ('Manama', 'Bahrain', 'en', EN),
+    ('Muscat', 'Oman', 'en', EN),
+]
+QUERIES = [(c, k, l, s) for c, k, l, segs in TARGETS for s in segs]
+
+SKIP_DOMAINS = ('facebook.', 'instagram.', 'vk.com', 'youtube.', 'tiktok.', 'linkedin.', 'wikipedia.', 'yandex.', 'google.',
+                '2gis.', 'tripadvisor.', 'yelp.', 'avito.', 'hh.ru', 'zoon.ru', 'profi.ru', 'weddywood', 'bridestory', 'theknot.',
+                'dugun.com', 'armut.com', 'bark.com', 'clutch.co')
+BAD_MAIL = re.compile(r'\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|domain\.|email\.com$|yourmail|@2x', re.I)
+MAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+
+
+# ---------- vəziyyət ----------
+def load():
+    try: return json.load(open(STATE, encoding='utf-8'))
+    except Exception: return {'qi': 0, 'cos': {}, 'domains': [], 'prompts': {}}
+
+
+def save(st): json.dump(st, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
+def dom(url):
+    h = urllib.parse.urlparse(url if '//' in url else 'https://' + url).hostname or ''
+    return h.lower().removeprefix('www.')
+
+
+# ---------- axtarış ----------
+def gsearch(prompt):
+    """Gemini + Google Search (grounding). JSON rejimi alətlə işləmir — mətndən çıxarırıq."""
+    body = json.dumps({'contents': [{'parts': [{'text': prompt}]}], 'tools': [{'google_search': {}}],
+                       'generationConfig': {'temperature': 0.2}}).encode()
+    last = ''
+    for m in ('gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'):
+        try:
+            req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=body,
+                                         headers={'x-goog-api-key': write.key(), 'content-type': 'application/json'})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                parts = json.load(r)['candidates'][0]['content']['parts']
+            return write.parse_json(''.join(p.get('text', '') for p in parts))
+        except Exception as e:
+            last = f'{m}: {e}'; print('  ! gsearch', last)
+    raise RuntimeError(last)
+
+
+def ddg(q):
+    """Ehtiyat: DuckDuckGo HTML nəticələri (sayt linkləri)."""
+    req = urllib.request.Request('https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q}), headers={'User-Agent': UA})
+    t = urllib.request.urlopen(req, timeout=20).read().decode('utf-8', 'ignore')
+    out = []
+    for u in re.findall(r'uddg=([^&"]+)', t):
+        u = urllib.parse.unquote(u)
+        if u.startswith('http') and not any(s in u for s in SKIP_DOMAINS) and dom(u) not in [dom(x['website']) for x in out]:
+            out.append({'name': dom(u), 'website': u})
+    return out
+
+
+def companies(city, country, seg, n=10):
+    p = (f'Use Google Search. Find {n} real, currently operating companies of this type: "{seg}" in {city}, {country}. '
+         'Only companies with their own official website (not directories, marketplaces or social networks). '
+         'Return ONLY a JSON array: [{"name": "...", "website": "https://..."}]')
+    try: res = gsearch(p)
+    except Exception as e:
+        print('  ! Gemini axtarışı alınmadı, DuckDuckGo:', e)
+        try: res = ddg(f'{seg} {city}')
+        except Exception as e2: print('  ! DDG:', e2); res = []
+    out = []
+    for c in res if isinstance(res, list) else []:
+        w = (c.get('website') or '').strip()
+        if w and not any(s in w for s in SKIP_DOMAINS):
+            out.append({'name': (c.get('name') or dom(w)).strip()[:80], 'website': w if w.startswith('http') else 'https://' + w})
+    return out
+
+
+# ---------- saytdan e-poçt ----------
+_ctx = ssl.create_default_context(); _loose = ssl._create_unverified_context()
+
+
+def fetch(url):
+    for ctx in (_ctx, _loose):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Language': 'ru,en;q=0.8,tr;q=0.7'})
+            with urllib.request.urlopen(req, timeout=12, context=ctx) as r:
+                if 'html' not in (r.headers.get('content-type') or 'html'): return ''
+                return r.read(800_000).decode(r.headers.get_content_charset() or 'utf-8', 'ignore')
+        except ssl.SSLError: continue
+        except Exception: return ''
+    return ''
+
+
+def emails_of(site):
+    home = fetch(site)
+    if not home: return [], ''
+    pages = [home]
+    links = re.findall(r'href=["\']([^"\'#]+)["\']', home)
+    cont = [urllib.parse.urljoin(site, l) for l in links
+            if re.search(r'contact|kontakt|контакт|iletisim|iletişim|about|o-nas|о-нас|hakkimizda|bize-ulasin', l, re.I)]
+    for u in list(dict.fromkeys(cont))[:3]: pages.append(fetch(u))
+    d = dom(site); found = []
+    for t in pages:
+        t = t.replace('&#64;', '@').replace('[at]', '@').replace('(at)', '@')
+        for m in MAIL.findall(t) + re.findall(r'mailto:([^"\'?>\s]+)', t):
+            m = urllib.parse.unquote(m).strip('.').lower()
+            if not BAD_MAIL.search(m) and m not in found: found.append(m)
+    rank = lambda m: (0 if m.split('@')[1].removeprefix('www.') == d else 1,
+                      next((i for i, p in enumerate(('event', 'info', 'hello', 'contact', 'sales', 'office', 'zakaz', 'order')) if m.startswith(p)), 9))
+    title = re.search(r'<title[^>]*>([^<]{2,120})', home, re.I)
+    return sorted(found, key=rank), html.unescape(title.group(1).strip()) if title else ''
+
+
+# ---------- məktub ----------
+LANG = {'ru': 'Russian', 'tr': 'Turkish', 'en': 'English'}
+FACTS = """Showband Group (Baku, Azerbaijan) — a show band led by showman and host Orxan Abbasov.
+What we do: live music (saxophone, violin, vocals, drums, national instruments), DJ, showman/host, instrumental band,
+interactive quiz and lottery game for guests on their phones via QR, own sound and light. Weddings, engagements,
+corporate events, birthdays, openings. We travel abroad for events.
+Website: https://showbandgroup.az  ·  Videos: https://showbandgroup.az/videolar/  ·  WhatsApp: +994 55 611 87 87"""
+
+
+def letter(c, note=''):
+    p = f"""Write a short cold email from Showband Group to the company below, in {LANG[c['lang']]}.
+Company: {c['name']} — {c.get('title') or ''} — {c['website']} — {c['city']}, {c['country']} (type: {c['seg']}).
+About us (use ONLY these facts, invent nothing — no numbers, awards, prices, client names):
+{FACTS}
+Rules: 70–110 words, natural human tone, not salesy, no emojis, no bullet lists. One sentence that shows we understand
+what they do. Offer: partnership — they can include our show in their events in {c['city']}; we come with the full team.
+End with one easy question (e.g. may we send our presentation and 2027 terms?). Put both links in the text.
+Last line: if this is not relevant, they can just reply "no" and we will not write again.
+Signature: Orxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az
+{('Extra instruction from Orxan: ' + note) if note else ''}
+Return JSON: {{"subject": "...", "body": "..."}} (body with \\n line breaks)."""
+    j = write.gemini(p, 0.6)
+    return j['subject'].strip()[:120], j['body'].strip()
+
+
+def to_html(body):
+    t = html.escape(body)
+    t = re.sub(r'(https?://[^\s<]+)', r'<a href="\1">\1</a>', t)
+    return '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;color:#222">' + t.replace('\n', '<br>') + '</div>'
+
+
+def brevo_send(c):
+    k = write.secret('BREVO_API_KEY')
+    if not k: raise RuntimeError('BREVO_API_KEY yoxdur')
+    body = json.dumps({'sender': SENDER, 'replyTo': SENDER, 'to': [{'email': c['email'], 'name': c['name'][:60]}],
+                       'subject': c['subject'], 'textContent': c['body'], 'htmlContent': to_html(c['body']),
+                       'tags': ['outreach', c['country']]}).encode()
+    req = urllib.request.Request('https://api.brevo.com/v3/smtp/email', data=body,
+                                 headers={'api-key': k, 'content-type': 'application/json', 'accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=30) as r: return json.load(r).get('messageId', '')
+
+
+# ---------- Telegram ----------
+def tg(): import tg as t; return t
+
+
+def card_text(c):
+    return (f'✉️ <b>{html.escape(c["name"])}</b> · {html.escape(c["city"])}, {html.escape(c["country"])}\n'
+            f'🌐 {html.escape(c["website"])}\n📧 <code>{html.escape(c["email"])}</code>\n\n'
+            f'<b>Mövzu:</b> {html.escape(c["subject"])}\n\n{html.escape(c["body"])}')[:4000]
+
+
+def kb(cid):
+    return {'inline_keyboard': [[{'text': '✅ Göndər', 'callback_data': f'ob:s:{cid}'}, {'text': '✏️ Dəyiş', 'callback_data': f'ob:e:{cid}'},
+                                 {'text': '⏭ Keç', 'callback_data': f'ob:x:{cid}'}]]}
+
+
+def post_card(st, cid):
+    c = st['cos'][cid]
+    m = tg().api('sendMessage', {'chat_id': tg().env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML', 'disable_web_page_preview': True,
+                                 'text': card_text(c), 'reply_markup': kb(cid)})
+    c['msg'] = m['message_id']
+
+
+def daily(n=12, notify=True):
+    st = load(); made = 0; tries = 0
+    seen = set(st['domains'])
+    while made < n and tries < 8:
+        city, country, lang, seg = QUERIES[st['qi'] % len(QUERIES)]; st['qi'] += 1; tries += 1
+        print(f'🔎 {seg} · {city}')
+        for co in companies(city, country, seg):
+            if made >= n: break
+            d = dom(co['website'])
+            if not d or d in seen: continue
+            seen.add(d); st['domains'].append(d)
+            mails, title = emails_of(co['website'])
+            if not mails: print('   – e-poçt yoxdur:', d); continue
+            cid = hashlib.md5(d.encode()).hexdigest()[:8]
+            c = {'name': co['name'], 'website': co['website'], 'email': mails[0], 'alt': mails[1:4], 'title': title[:120],
+                 'city': city, 'country': country, 'lang': lang, 'seg': seg, 'status': 'draft', 'at': dt.date.today().isoformat()}
+            try: c['subject'], c['body'] = letter(c)
+            except Exception as e: print('   ! məktub:', e); continue
+            st['cos'][cid] = c; made += 1; print('   ✓', d, mails[0])
+            if notify:
+                try: post_card(st, cid)
+                except Exception as e: print('   ! tg:', e)
+            save(st)
+    save(st)
+    if notify:
+        sent = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
+        tg().api('sendMessage', {'chat_id': tg().env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML',
+                                 'text': f'📬 <b>Bu gün {made} yeni şirkət</b> — hər kartda «✅ Göndər» basın.\nİndiyə qədər göndərilib: {sent}',
+                                 'reply_markup': {'inline_keyboard': [[{'text': '➕ Daha 5 şirkət tap', 'callback_data': 'ob:more:5'}]]}})
+    return made
+
+
+def on_cb(e):
+    """Telegram düymələri: ob:s|e|x:<id>, ob:more:N"""
+    t = tg(); _, act, cid = e['data'].split(':', 2); chat, mid = e['chat_id'], e['message_id']
+    if act == 'more':
+        t.say('⏳ Şirkətlər axtarılır… 2–4 dəqiqə'); daily(int(cid) if cid.isdigit() else 5); return
+    st = load(); c = st['cos'].get(cid)
+    if not c: t.say('⚠️ Bu kart artıq yoxdur.'); return
+    if c['status'] in ('sent', 'skipped'): return
+    if act == 'x':
+        c['status'] = 'skipped'; save(st); t.drop(chat, mid); return
+    if act == 's':
+        try: c['mid'] = brevo_send(c)
+        except Exception as x:
+            err = x.read().decode()[:300] if hasattr(x, 'read') else str(x)[:300]
+            t.say(f'⚠️ Göndərilmədi ({html.escape(c["email"])}): <code>{html.escape(err)}</code>'); return
+        c['status'] = 'sent'; c['sent'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'); save(st)
+        t.api('editMessageText', {'chat_id': chat, 'message_id': mid, 'parse_mode': 'HTML', 'disable_web_page_preview': True,
+                                  'text': f'✅ <b>Göndərildi</b> → {html.escape(c["name"])} (<code>{html.escape(c["email"])}</code>)\n'
+                                          f'Cavab gəlsə — info@showbandgroup.az (showbandtour@gmail.com)'})
+        return
+    if act == 'e':
+        m = t.api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML',
+                                  'text': f'✏️ <b>{html.escape(c["name"])}</b>\nNəyi dəyişək? Bu mesaja <b>cavab (reply)</b> yazın:\n'
+                                          '• qısa göstəriş — məs. «daha qısa», «toy haqqında yaz», «başqa e-poçt: x@y.com»\n'
+                                          '• və ya məktubun tam yeni mətni',
+                                  'reply_markup': {'force_reply': True, 'input_field_placeholder': 'Göstəriş və ya yeni mətn…'}})
+        st['prompts'][str(m['message_id'])] = cid; save(st)
+
+
+def on_reply(e):
+    """True qaytarır, əgər cavab bu bota aiddirsə."""
+    st = load(); cid = st['prompts'].pop(str(e.get('reply_to')), None)
+    if not cid: return False
+    t = tg(); c = st['cos'].get(cid); save(st)
+    t.drop(e['chat_id'], e['reply_to'])
+    if not c: return True
+    txt = e['text'].strip()
+    m = re.search(r'[\w.+-]+@[\w-]+\.[\w.-]+', txt)
+    if m and len(txt) < 120:
+        c['email'] = m.group(0).lower(); txt = MAIL.sub('', txt).strip(' :,-—')
+    if len(txt) > 250: c['body'] = txt
+    elif txt and not re.fullmatch(r'(başqa|other|new)?\s*e-?poçt\W*', txt, re.I):
+        try: c['subject'], c['body'] = letter(c, txt)
+        except Exception as x: t.say(f'⚠️ AI cavab vermədi: {html.escape(str(x))[:200]}'); return True
+    if c.get('msg'): t.drop(e['chat_id'], c['msg'])
+    post_card(st, cid); save(st)
+    return True
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:] or ['daily']
+    if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
+    elif a[0] == 'find':
+        q = [x for x in QUERIES if x[0] == (a[1] if len(a) > 1 else 'Dubai')][0]
+        for co in companies(q[0], q[1], q[3]):
+            print(co['website'], emails_of(co['website'])[0][:3])

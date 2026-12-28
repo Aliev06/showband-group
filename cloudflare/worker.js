@@ -85,7 +85,8 @@ export default {
     const KEYS = { '⭐ Promo video': ['gt:p', '⭐ Promo video hazırlanır… ~1 dəqiqə'],
                    '📰 Xəbər': ['gt:n', '🔎 Yeni xəbər axtarılır… ~2 dəqiqə'],
                    '📋 Saytdakı xəbərlər': ['gt:l', null],
-                   '🎬 Yeni video': ['vn:0', null] };
+                   '🎬 Yeni video': ['vn:0', null],
+                   '✉️ Şirkətlərə məktub': ['ob:more:5', null] };
     const key = m && String(m.chat.id) === String(env.CHAT_ID) && KEYS[(m.text || '').trim()];
     if (key) {
       const r = await gh({ data: key[0], message_id: m.message_id, chat_id: m.chat.id });

@@ -238,6 +238,8 @@ def vn_add(e):
 
 def on_reply(e):
     """✏️ Başlığı dəyiş → istifadəçi bota cavab olaraq yeni başlıq yazır."""
+    import outreach
+    if outreach.on_reply(e): return
     st = vload()
     if e.get('reply_to') in st['prompts']: vn_link(e, st); return
     dd = os.path.join(HERE, 'drafts')
@@ -307,7 +309,7 @@ def auto_mode():
 
 
 # Klaviatura düymələri (yazı sətrinin üstündə, həmişə görünür). Worker mətni gt:* kimi göndərir.
-PANEL = {'keyboard': [[{'text': '⭐ Promo video'}, {'text': '📰 Xəbər'}], [{'text': '🎬 Yeni video'}, {'text': '📋 Saytdakı xəbərlər'}]],
+PANEL = {'keyboard': [[{'text': '⭐ Promo video'}, {'text': '📰 Xəbər'}], [{'text': '🎬 Yeni video'}, {'text': '📋 Saytdakı xəbərlər'}], [{'text': '✉️ Şirkətlərə məktub'}]],
          'resize_keyboard': True, 'is_persistent': True}
 
 
@@ -317,9 +319,10 @@ def panel():
     except Exception as x: print('  ! unpin:', x)
     api('sendMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML', 'reply_markup': PANEL, 'text':
         '🎛 <b>Showband bot — idarə paneli</b>\n\n'
-        'Avtomatik: <b>10:00</b> — ⭐ Showband promo · <b>17:00</b> — 📰 xəbər (bir gün hype, bir gün tədbir)\n\n'
+        'Avtomatik: <b>10:00</b> — ⭐ Showband promo · <b>11:30</b> — ✉️ şirkətlərə məktublar · <b>17:00</b> — 📰 xəbər\n\n'
         'Düymələr aşağıda, yazı sətrinin üstündədir:\n⭐ <b>Promo video</b> — Showband haqqında Reels\n📰 <b>Xəbər</b> — yeni xəbər + Reels\n'
-        '🎬 <b>Yeni video</b> — YouTube Shorts linki → sayt və promo\n📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək'})
+        '🎬 <b>Yeni video</b> — YouTube Shorts linki → sayt və promo\n📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək\n'
+        '✉️ <b>Şirkətlərə məktub</b> — MDB, Türkiyə, Körfəz: 5 yeni şirkət tap, məktubu təsdiqlə və göndər'})
 
 
 def get_promo(**kw):
@@ -374,6 +377,8 @@ def poll():
         get_news('event' if g == 'e' else 'hype'); return
     if e.get('kind') == 'cmd': list_news(); return
     d0 = e.get('data') or ''
+    if d0.startswith('ob:'):
+        import outreach; outreach.on_cb(e); return
     if d0.startswith('vn:'): vn_start(e['chat_id']); return
     if d0.startswith('vc:'): vn_add(e); return
     if d0.startswith('vx:'): drop(e['chat_id'], e['message_id']); return
