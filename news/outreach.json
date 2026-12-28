@@ -1,5 +1,5 @@
 {
- "qi": 2,
+ "qi": 3,
  "cos": {
   "c58c26f8": {
    "name": "Royal Wedding",
@@ -222,6 +222,23 @@
    "body": "ZENIT Event, Antalya’da organizasyon ve MICE hizmetleri sunan bir şirket. Biz Showband Group, Bakü merkezli bir gösteri bandıyız ve canlı müzik, DJ performansı, interaktif quiz ve ışık‑ses sistemimizle etkinliklerinize renk katıyoruz. Detaylar ve videolar için https://showbandgroup.az ve https://showbandgroup.az/videolar/ adreslerini ziyaret edebilirsiniz. Saxophone, keman ve vokal gibi enstrümanlarla akustik bir atmosfer sağlarken, QR kodlu telefon oyunları konuklarınızın katılımını artırır. Antalya’da düzenleyeceğiniz düğün, kurumsal etkinlik veya açılışta tam ekipman ve ekibimizle yer alabiliriz. Sunum ve 2027 koşullarımızı göndermemizi ister misiniz? Eğer bu teklif ilginizi çekmiyorsa sadece “no” yazarak yanıtlayabilirsiniz.\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
    "mid": "<202612280351.77778484115@smtp-relay.mailin.fr>",
    "sent": "2026-12-28T03:51+00:00"
+  },
+  "8521a40e": {
+   "name": "M Group",
+   "website": "https://mgroup.az",
+   "email": "info@mgroup.az",
+   "alt": [],
+   "title": "Giriş · MGRUP",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "tədbir təşkilatı şirkəti",
+   "status": "sent",
+   "at": "2026-12-28",
+   "subject": "Əməkdaşlıq təklifi — Showband Group (canlı musiqi və şou)",
+   "body": "Salam!\n\nSaytınızla tanış olduq və Bakıda tədbirlərin təşkili ilə məşğul olduğunuzu gördük.\n\nBiz Showband Group-uq — Orxan Abbasovun rəhbərlik etdiyi şou qrupu. Toy, nişan, korporativ tədbir və ad günlərində canlı musiqi (saksofon, skripka, vokal), DJ, aparıcı-şoumen və qonaqlar üçün telefonla interaktiv viktorina və lotereya təqdim edirik. Səs və işıq avadanlığımız özümüzdədir.\n\nSizə əməkdaşlıq təklif edirik: müştəriləriniz canlı musiqi, aparıcı və ya şou proqramı axtardıqda bizi tövsiyə edə və ya öz paketinizə daxil edə bilərsiniz. Tərəfdaşlıq şərtlərini birlikdə müzakirə edə bilərik.\n\nÇıxışlarımız: https://showbandgroup.az/videolar/\nSayt: https://showbandgroup.az\n\nTəqdimatımızı və 2027-ci il üçün şərtlərimizi göndərək?\n\nƏgər bu sizin üçün aktual deyilsə, sadəcə «yox» yazın — bir daha narahat etməyəcəyik.\n\nHörmətlə,\nOrxan Abbasov\nShowband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
+   "mid": "<202612280356.10084404681@smtp-relay.mailin.fr>",
+   "sent": "2026-12-28T03:56+00:00"
   }
  },
  "domains": [
@@ -286,7 +303,9 @@
   "ultraevent.az",
   "royalevent.az",
   "masterevent.az",
-  "zenitevent.com.tr"
+  "zenitevent.com.tr",
+  "bakueventgroup.az",
+  "mgroup.az"
  ],
  "prompts": {}
 }
