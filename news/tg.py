@@ -9,8 +9,30 @@ import json, os, sys, uuid, html, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, 'tg_state.json')
 
+# Qrup + mövzular (forum): hər iş öz mövzusuna yazılır. news/tg_topics.json: {"chat": ..., "news": id, ...}
+TOPICS_F = os.path.join(HERE, 'tg_topics.json')
+try: TOPICS = json.load(open(TOPICS_F, encoding='utf-8'))
+except Exception: TOPICS = {}
+TOPIC_NAMES = [('news', '📰 Xəbərlər', 0x6FB9F0), ('promo', '⭐ Promo', 0xFFD67E), ('video', '🎬 Video', 0xCB86DB),
+               ('mail', '✉️ Məktublar', 0x8EEE98)]
+THREAD = None
+
+
+def topic(name):
+    """Bundan sonrakı mesajlar bu mövzuya gedir (news / promo / video / mail; None — Ümumi)."""
+    global THREAD
+    THREAD = TOPICS.get(name) if name else None
+
+
+def make_topics():
+    for k, name, color in TOPIC_NAMES:
+        if not TOPICS.get(k):
+            TOPICS[k] = api('createForumTopic', {'chat_id': TOPICS['chat'], 'name': name, 'icon_color': color})['message_thread_id']
+    json.dump(TOPICS, open(TOPICS_F, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
 
 def env(k):
+    if k == 'TELEGRAM_CHAT_ID' and TOPICS.get('chat'): return str(TOPICS['chat'])
     v = os.environ.get(k)
     if not v and os.path.exists(os.path.join(HERE, '.env')):
         for l in open(os.path.join(HERE, '.env')):
@@ -36,6 +58,9 @@ def vmeta(video):
 
 
 def api(method, data=None, files=None):
+    if THREAD and data is not None and method.startswith(('send', 'copy', 'forward')) and 'message_thread_id' not in data \
+            and str(data.get('chat_id')) == str(TOPICS.get('chat')):
+        data = {**data, 'message_thread_id': THREAD}
     url = f'https://api.telegram.org/bot{env("TELEGRAM_TOKEN")}/{method}'
     if files:
         b = uuid.uuid4().hex; body = b''
@@ -315,6 +340,8 @@ PANEL = {'keyboard': [[{'text': '⭐ Promo video'}, {'text': '📰 Xəbər'}], [
 
 def panel():
     """🎛 İdarə paneli — klaviatura düymələrini quraşdırır (köhnə sancaqlanmış paneli götürür)."""
+    if TOPICS.get('chat'): make_topics()
+    topic(None)
     try: api('unpinChatMessage', {'chat_id': env('TELEGRAM_CHAT_ID')})
     except Exception as x: print('  ! unpin:', x)
     api('sendMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML', 'reply_markup': PANEL, 'text':
@@ -360,12 +387,20 @@ def poll():
     ev = os.environ.get('TG_EVENT')  # Cloudflare Worker-dən gələn hadisə (webhook rejimi)
     if not ev: print('TG_EVENT yoxdur'); return
     e = json.loads(ev)
+    global THREAD
+    THREAD = e.get('thread') or None          # cavab düymənin olduğu mövzuya gedir
+    d_ = e.get('data') or ''
+    if d_.startswith('ob:'): topic('mail')
+    elif d_.startswith(('vn:', 'vc:', 'vx:', 'vr:', 'vd:')): topic('video')
+    elif d_ == 'gt:p' or (e.get('kind') == 'cmd' and e.get('cmd') == 'yeni'): topic('promo')
+    elif d_.startswith(('gt:', 'dl:', 'dy:', 'dn:')) or e.get('kind') == 'cmd': topic('news')
     if e.get('kind') == 'reply': on_reply(e); return
     if str(e['chat_id']) != str(env('TELEGRAM_CHAT_ID')): return
     if e.get('kind') == 'cmd' and e.get('cmd') in ('yeni', 'tedbir'):
         import datetime as _dt
         now = _dt.datetime.now(_dt.timezone.utc)
         if e['cmd'] == 'yeni' and now.hour == 6 and now.minute < 30: get_promo(); return   # 10:00 Bakı — hər gün Showband promo
+        topic('news')
         if e['cmd'] == 'tedbir' and now.hour == 13 and now.minute < 30:                       # 17:00 Bakı — növbə ilə hype / tədbir
             get_news(auto_mode()); return
         get_news('event' if e['cmd'] == 'tedbir' else 'hype'); return
@@ -480,9 +515,9 @@ def send_new():
 
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
-    if len(sys.argv) > 1 and sys.argv[1] == 'send-new': send_new()
-    if len(sys.argv) > 1 and sys.argv[1] == 'promo': get_promo()
+    if len(sys.argv) > 1 and sys.argv[1] == 'send-new': topic('news'); send_new()
+    if len(sys.argv) > 1 and sys.argv[1] == 'promo': topic('promo'); get_promo()
     if len(sys.argv) > 1 and sys.argv[1] == 'panel': panel()
-    elif len(sys.argv) > 2 and sys.argv[1] == 'send': send(sys.argv[2])
+    elif len(sys.argv) > 2 and sys.argv[1] == 'send': topic('news'); send(sys.argv[2])
     elif len(sys.argv) > 1 and sys.argv[1] == 'poll': poll()
     else: print(__doc__)

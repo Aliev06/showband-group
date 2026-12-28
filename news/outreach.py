@@ -260,6 +260,7 @@ def post_card(st, cid):
 
 
 def daily(n=12, notify=True):
+    if notify: tg().topic('mail')
     st = load(); made = 0; tries = 0
     seen = set(st['domains'])
     while made < n and tries < 8:

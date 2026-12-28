@@ -47,6 +47,8 @@ async function views(req, env) {
   return out({});
 }
 
+const GROUP = '-1005680544394';   // «Showband bot» qrupu — mövzular: Xəbərlər, Promo, Video, Məktublar
+
 export default {
   async scheduled(ev, env) {
     if (env.DB) try { await env.DB.prepare("DELETE FROM seen WHERE d < date('now','-2 day')").run(); } catch (e) {}
@@ -58,7 +60,7 @@ export default {
       headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json',
                  'user-agent': 'showband-bot', 'content-type': 'application/json' },
       body: JSON.stringify(igq ? { event_type: 'igq', client_payload: {} }
-                               : { event_type: 'tg', client_payload: { kind: 'cmd', cmd, chat_id: env.CHAT_ID } }) });
+                               : { event_type: 'tg', client_payload: { kind: 'cmd', cmd, chat_id: GROUP } }) });
   },
   async fetch(req, env) {
     if (new URL(req.url).pathname === '/v') return views(req, env);
@@ -70,6 +72,7 @@ export default {
       headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json',
                  'user-agent': 'showband-bot', 'content-type': 'application/json' },
       body: JSON.stringify({ event_type: 'tg', client_payload: payload }) });
+    env = { ...env, CHAT_ID: GROUP };   // Telegram qrupu (mövzularla)
     const tg = (m, b) => fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/${m}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 
@@ -82,7 +85,7 @@ export default {
     const cmd = m && String(m.chat.id) === String(env.CHAT_ID) && ((m.text || '').trim().match(/^\/(xeberler|yeni|tedbir)(@\w+)?$/i) || [])[1];
     if (cmd) {
       await gh({ kind: 'cmd', cmd: cmd.toLowerCase(), chat_id: m.chat.id });
-      if (cmd.toLowerCase() !== 'xeberler') await tg('sendMessage', { chat_id: m.chat.id, text: '🔎 Yeni xəbər axtarılır… ~2 dəqiqə' });
+      if (cmd.toLowerCase() !== 'xeberler') await tg('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id, text: '🔎 Yeni xəbər axtarılır… ~2 dəqiqə' });
       return new Response('ok');
     }
     // 🎛 Klaviatura düymələri (yazı sətrinin üstündə)
@@ -93,18 +96,20 @@ export default {
                    '✉️ Şirkətlərə məktub': ['ob:more:5', null] };
     const key = m && String(m.chat.id) === String(env.CHAT_ID) && KEYS[(m.text || '').trim()];
     if (key) {
-      const r = await gh({ data: key[0], message_id: m.message_id, chat_id: m.chat.id });
-      if (!r.ok) await tg('sendMessage', { chat_id: m.chat.id, text: '⚠️ GitHub xətası: ' + r.status });
-      else if (key[1]) await tg('sendMessage', { chat_id: m.chat.id, text: key[1] });
+      const r = await gh({ data: key[0], message_id: m.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
+      if (!r.ok) await tg('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id, text: '⚠️ GitHub xətası: ' + r.status });
+      else if (key[1]) await tg('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id, text: key[1] });
       return new Response('ok');
     }
-    if (m && String(m.chat.id) === String(env.CHAT_ID) && m.text && m.reply_to_message?.from?.is_bot) {
-      await gh({ kind: 'reply', text: m.text, reply_to: m.reply_to_message.message_id, chat_id: m.chat.id });
+    if (m && String(m.chat.id) === String(env.CHAT_ID) && m.text && m.reply_to_message?.from?.is_bot
+        && m.reply_to_message.message_id !== m.message_thread_id) {   // mövzu başlığına «cavab» sayılmır
+      await gh({ kind: 'reply', text: m.text, reply_to: m.reply_to_message.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
       return new Response('ok');
     }
     const q = u.callback_query;
     if (!q || String(q.message?.chat?.id) !== String(env.CHAT_ID)) return new Response('ok');
-    const r = await gh({ data: q.data, message_id: q.message.message_id, chat_id: q.message.chat.id, video: !!q.message.video });
+    const r = await gh({ data: q.data, message_id: q.message.message_id, chat_id: q.message.chat.id, video: !!q.message.video,
+                         thread: q.message.message_thread_id });
     await tg('answerCallbackQuery', { callback_query_id: q.id,
       text: r.ok ? (TXT[q.data.split(':')[0]] || 'OK') : '⚠️ GitHub xətası: ' + r.status });
     return new Response('ok');

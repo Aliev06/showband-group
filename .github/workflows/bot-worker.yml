@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       force: {description: 'Cloudflare-dəki kodla fərq olsa belə yüklə', type: boolean, default: false}
+permissions: {contents: write}
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -57,4 +58,8 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python news/tg.py panel
+        run: |
+          python news/tg.py panel
+          git config user.name "showband-bot"; git config user.email "bot@users.noreply.github.com"
+          git add news/tg_topics.json && git commit -qm "bot: Telegram mövzuları" || exit 0
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && break; sleep 5; done
