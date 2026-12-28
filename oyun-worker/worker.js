@@ -25,6 +25,7 @@ export default {
 };
 
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const phoneOf = (s) => { const d = String(s ?? '').replace(/\D/g, ''); return d.length >= 9 && d.length <= 15 ? d : ''; };
 
 export class Room {
   constructor(ctx, env) {
@@ -66,6 +67,38 @@ export class Room {
     if (L.entries[pid] || (!L.open && !force) || Object.keys(L.entries).length >= MAX_TICKETS) return false;
     L.entries[pid] = { ticket: L.next++, name, field: field || '—', at: Date.now() }; return true;
   }
+  // ---------- yenidən giriş: telefon və ya ad+sahə ilə öz qeydiyyatına qayıtmaq ----------
+  findPerson(pid, name, phone, field) {   // köhnə id, 'taken' və ya null
+    const g = this.g, L = this.L, nm = name.toLowerCase(), fd = (field || '').toLowerCase();
+    const ids = new Set([...Object.keys(g.players), ...Object.keys(L.entries)]); ids.delete(pid);
+    const ph = (id) => (g.players[id] && g.players[id].phone) || (L.entries[id] && L.entries[id].phone) || '';
+    if (phone) for (const id of ids) if (ph(id) === phone) return id;
+    for (const id of ids) {
+      const p = g.players[id], e = L.entries[id];
+      if (![p && p.name, e && e.name].some((n) => n && n.toLowerCase() === nm)) continue;
+      const old = ph(id);
+      if (old) return old === phone ? id : 'taken';
+      if (e && fd && e.field.toLowerCase() === fd) return id;   // telefonsuz köhnə qeydiyyat: ad + sahə
+      return 'taken';
+    }
+    return null;
+  }
+  moveTo(oldId, pid) {
+    const g = this.g, L = this.L;
+    if (g.players[oldId]) { g.players[pid] = g.players[oldId]; delete g.players[oldId]; }
+    if (g.answers[oldId]) { g.answers[pid] = g.answers[oldId]; delete g.answers[oldId]; }
+    if (L.entries[oldId]) { L.entries[pid] = L.entries[oldId]; delete L.entries[oldId]; }
+    for (const w of this.socks('player')) { const a = w.deserializeAttachment() || {}; if (a.pid === oldId) { a.pid = pid; w.serializeAttachment(a); } }
+  }
+  async reclaim(ws, at, pid, oldId, phone) {
+    this.moveTo(oldId, pid);
+    if (phone) { if (this.g.players[pid]) this.g.players[pid].phone = phone; if (this.L.entries[pid]) this.L.entries[pid].phone = phone; }
+    at.pid = pid; ws.serializeAttachment(at);
+    await this.save(); await this.saveL();
+    this.send(ws, this.stateFor(pid));
+    this.pushCounts(); this.pushAdmin(); return this.pushScreens();
+  }
+
   sync(force) {                              // idempotent: çatışmayanları hər iki tərəfə əlavə edir, heç kəsi silmir
     let ch = false;
     for (const [pid, e] of Object.entries(this.L.entries)) ch = this.addQuiz(pid, e.name) || ch;
@@ -119,8 +152,8 @@ export class Room {
       recent: list.slice(0, 14).map(({ ticket, name, field }) => ({ ticket, name, field })),
       tickets: list.slice(0, 400).map((e) => e.ticket),
       draw: full ? L.draw : this.drawPublic(L.draw),
-      winners: L.winners.map(({ ticket, name, field, prize, code }) => (full ? { ticket, name, field, prize, code } : { ticket, name, field, prize })),
-      ...(full ? { entries: list.slice(0, 500).map(({ ticket, name, field }) => ({ ticket, name, field })) } : {}) };
+      winners: L.winners.map(({ ticket, name, field, prize, code }) => (full ? { ticket, name, field, prize, code, phone: (list.find((e) => e.ticket === ticket) || {}).phone || '' } : { ticket, name, field, prize })),
+      ...(full ? { entries: list.slice(0, 500).map(({ ticket, name, field, phone }) => ({ ticket, name, field, phone: phone || '' })) } : {}) };
   }
   screenView() {
     const g = this.g, base = { t: 'screen', mode: this.mode, now: Date.now(), phase: g.phase, ...this.counts(), lot: this.lotPublic(false) };
@@ -221,32 +254,47 @@ export class Room {
       return this.send(ws, this.stateFor(at.pid));
     }
     if (m.t === 'join') {
-      const pid = clean(m.id, 40), name = clean(m.name, 24);
+      const pid = clean(m.id, 40), name = clean(m.name, 24), phone = phoneOf(m.phone);
       if (!pid || name.length < 2) return this.send(ws, { t: 'err', e: 'name' });
+      if (!g.players[pid] && !this.L.entries[pid]) {     // bu telefonda ilk dəfə: bəlkə əvvəl başqa brauzerdən yazılıb
+        const r = this.findPerson(pid, name, phone, clean(m.field, 40));
+        if (r === 'taken') return this.send(ws, { t: 'err', e: 'taken' });
+        if (r) return this.reclaim(ws, at, pid, r, phone);
+        if (!phone) return this.send(ws, { t: 'err', e: 'phone' });
+      }
       if (!g.players[pid] && Object.keys(g.players).length >= MAX_PLAYERS) return this.send(ws, { t: 'err', e: 'full' });
       const taken = Object.entries(g.players).some(([id, p]) => id !== pid && p.name.toLowerCase() === name.toLowerCase());
       if (taken) return this.send(ws, { t: 'err', e: 'taken' });
       g.players[pid] = g.players[pid] ? { ...g.players[pid], name } : { name, score: 0, gain: 0, streak: 0 };
+      if (phone) g.players[pid].phone = phone;
       const field = clean(m.field, 40);
-      if (this.addLot(pid, name, field)) await this.saveL();
-      else if (this.L.entries[pid] && field.length >= 2) { this.L.entries[pid].field = field; await this.saveL(); }
+      if (this.addLot(pid, name, field)) { if (phone) this.L.entries[pid].phone = phone; await this.saveL(); }
+      else if (this.L.entries[pid] && (field.length >= 2 || phone)) { if (field.length >= 2) this.L.entries[pid].field = field; if (phone) this.L.entries[pid].phone = phone; await this.saveL(); }
       at.pid = pid; ws.serializeAttachment(at);
       await this.save();
       this.send(ws, this.stateFor(pid));
       return this.pushCounts();
     }
     if (m.t === 'ljoin') {                // lotereyaya yazılma: nikneym + sahə
-      const L = this.L, pid = clean(m.id, 40), name = clean(m.name, 24), field = clean(m.field, 40);
+      const L = this.L, pid = clean(m.id, 40), name = clean(m.name, 24), field = clean(m.field, 40), phone = phoneOf(m.phone);
       if (!pid || name.length < 2) return this.send(ws, { t: 'err', e: 'name' });
       if (field.length < 2) return this.send(ws, { t: 'err', e: 'field' });
+      if (!L.entries[pid] && !g.players[pid]) {
+        const r = this.findPerson(pid, name, phone, field);
+        if (r === 'taken') return this.send(ws, { t: 'err', e: 'taken' });
+        if (r) return this.reclaim(ws, at, pid, r, phone);
+        if (!phone) return this.send(ws, { t: 'err', e: 'phone' });
+      }
       if (!L.entries[pid]) {
         if (!L.open) return this.send(ws, { t: 'err', e: 'closed' });
         if (Object.keys(L.entries).length >= MAX_TICKETS) return this.send(ws, { t: 'err', e: 'full' });
         L.entries[pid] = { ticket: L.next++, name, field, at: Date.now() };
       } else Object.assign(L.entries[pid], { name, field });
+      if (phone) L.entries[pid].phone = phone;
       at.pid = pid; ws.serializeAttachment(at);
       await this.saveL();
-      if (this.addQuiz(pid, name)) { await this.save(); this.pushCounts(); }
+      if (this.addQuiz(pid, name)) { if (phone) g.players[pid].phone = phone; await this.save(); this.pushCounts(); }
+      else if (phone && g.players[pid] && !g.players[pid].phone) { g.players[pid].phone = phone; await this.save(); }
       this.send(ws, this.stateFor(pid));
       this.pushAdmin(); return this.pushScreens();
     }

@@ -191,8 +191,8 @@ function renderLot(){
   $('#draw').disabled=!!busy||!L.n||!!L.ended;
   $('#draw').textContent=busy?`🥁 ${ord(d.place||nx)} qalib çəkilir…${spinning?' '+Math.ceil(left/1000)+' san':''}`:L.ended?'🏁 Lotereya bitib':a.mode!=='lottery'?`🎰 ${ord(nx)} qalibi çək (Lotereya rejimi)`:`🎰 ${ord(nx)} qalibi çək`;
   $('#lend').hidden=!!L.ended;$('#lres').hidden=!L.ended;$('#lopen').hidden=!!L.ended;
-  $('#wins').innerHTML=L.winners.length?L.winners.map((w,i)=>spinning&&i===L.winners.length-1?`<div><b>${ord(i+1)}</b><span>🥁 çəkiliş gedir — ekrana bax</span></div>`:`<div><b>${ord(i+1)}</b><span>№${w.ticket} · ${esc(w.name)} <small>· ${esc(w.field)}${w.prize?' · '+esc(w.prize):''}</small></span><code>${esc(w.code)}</code></div>`).reverse().join(''):'<p class="muted">Hələ çəkiliş olmayıb</p>';
-  $('#ents').innerHTML=L.entries.length?L.entries.map(e=>`<div><b>№${e.ticket}</b><span>${esc(e.name)} <small>· ${esc(e.field)}</small></span></div>`).join(''):'<p class="muted">Hələ heç kim yazılmayıb</p>';
+  $('#wins').innerHTML=L.winners.length?L.winners.map((w,i)=>spinning&&i===L.winners.length-1?`<div><b>${ord(i+1)}</b><span>🥁 çəkiliş gedir — ekrana bax</span></div>`:`<div><b>${ord(i+1)}</b><span>№${w.ticket} · ${esc(w.name)} <small>· ${esc(w.field)}${w.prize?' · '+esc(w.prize):''}${w.phone?` · <a href="tel:+${esc(w.phone)}">📞 +${esc(w.phone)}</a>`:''}</small></span><code>${esc(w.code)}</code></div>`).reverse().join(''):'<p class="muted">Hələ çəkiliş olmayıb</p>';
+  $('#ents').innerHTML=L.entries.length?L.entries.map(e=>`<div><b>№${e.ticket}</b><span>${esc(e.name)} <small>· ${esc(e.field)}${e.phone?' · +'+esc(e.phone):''}</small></span></div>`).join(''):'<p class="muted">Hələ heç kim yazılmayıb</p>';
 }
 let newPending=false;
 function render(){

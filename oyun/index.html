@@ -139,8 +139,8 @@ net.onopen=()=>net.send({t:'hello',id:pid,gameId:ls.get('sbq_game')});
 function onMsg(m){
   if(m.t==='count'&&S.mode==='lottery'){$('#cnt').textContent=m.tickets;S.tickets=m.tickets;return}
   if(m.t==='count'){$('#cnt').textContent=m.players;$('#lc')&&($('#lc').textContent=m.players);if(S.phase==='q'&&picked!==null)$('#ans')&&($('#ans').textContent=`${m.answered}/${m.players} cavab verdi`);S.players=m.players;return}
-  if(m.t==='err'){if(m.e==='taken'&&view!=='join'){autoTried=true;return showJoin()}
-    const e=$('#jerr');if(e)e.textContent={name:'Adını yaz (ən azı 2 hərf)',taken:'Bu ad artıq var — başqa ad yaz',full:'Yer qalmayıb',field:'Sahəni yaz (məs. IT, marketinq)',closed:'Qeydiyyat bağlanıb'}[m.e]||'Xəta';const b=$('#jb');if(b)b.disabled=false;return}
+  if(m.t==='err'){if(m.e==='taken'&&view!=='join'&&view!=='ljoin'){autoTried=true;return showJoin()}
+    const e=$('#jerr');if(e)e.textContent={name:'Adını yaz (ən azı 2 hərf)',taken:'Bu ad artıq var. Sənsənsə, qeydiyyatdakı telefon nömrəni yaz; deyilsənsə — başqa ad yaz',phone:'Telefon nömrəni yaz (məs. 050 123 45 67)',full:'Yer qalmayıb',field:'Sahəni yaz (məs. IT, marketinq)',closed:'Qeydiyyat bağlanıb'}[m.e]||'Xəta';const b=$('#jb');if(b)b.disabled=false;return}
   if(m.t==='got'){picked=m.a;markPicked();return}
   if(m.t==='state'){
     const prev=S;S=m;
@@ -164,12 +164,15 @@ function showJoin(){
   <form class="card" id="jf" style="display:grid;gap:12px" novalidate>
     <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Adın" value="${esc(ls.get('sbq_name')||'')}">
     <input id="fd" maxlength="40" placeholder="Sahən (məs. IT, marketinq, tibb)" value="${esc(ls.get('sbq_field')||'')}">
+    <input id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Telefon nömrən" value="${esc(ls.get('sbq_phone')||'')}">
+    <p style="font-size:12px;margin:-4px 0 2px;color:#9a9aa2">Qalib olsan, səninlə bu nömrə ilə əlaqə saxlayacağıq.</p>
     <p class="err" id="jerr"></p>
     <button class="btn" id="jb">Qoşul</button>
   </form>`,'join');
   $('#jf').onsubmit=e=>{e.preventDefault();const n=$('#nm').value.trim(),f=$('#fd').value.trim();if(n.length<2){$('#jerr').textContent='Adını yaz (ən azı 2 hərf)';return}
     if(f.length<2){$('#jerr').textContent='Sahəni yaz (məs. IT, marketinq)';return}
-    ls.set('sbq_name',n);ls.set('sbq_field',f);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'join',id:pid,name:n,field:f});
+    let pv2;const pv=$('#ph').value.trim(),pd=pv.replace(/\D/g,'');if(pd.length<9){$('#jerr').textContent='Telefon nömrəni yaz (məs. 050 123 45 67)';return}if(pd.length===9||pd.length===10)pv2='994'+pd.replace(/^0/,'');else pv2=pd;
+    ls.set('sbq_name',n);ls.set('sbq_field',f);ls.set('sbq_phone',pv);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'join',id:pid,name:n,field:f,phone:pv2});
     setTimeout(()=>{if(view==='join'){$('#jb').disabled=false;$('#jerr').textContent='Serverə qoşulmaq alınmır. İnterneti yoxla və ya Wi-Fi ↔ mobil internet dəyiş.'}},7000)};
 }
 
@@ -247,12 +250,15 @@ function showLJoin(){
   <form class="card" id="jf" style="display:grid;gap:12px" novalidate>
     <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Nikneym" value="${esc(ls.get('sbq_name')||'')}">
     <input id="fd" maxlength="40" placeholder="Sahən (məs. IT, marketinq, tibb)" value="${esc(ls.get('sbq_field')||'')}">
+    <input id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Telefon nömrən" value="${esc(ls.get('sbq_phone')||'')}">
+    <p style="font-size:12px;margin:-4px 0 2px;color:#9a9aa2">Qalib olsan, səninlə bu nömrə ilə əlaqə saxlayacağıq.</p>
     <p class="err" id="jerr"></p>
     <button class="btn" id="jb">Lotereyaya qoşul</button>
   </form>`,'ljoin');
   $('#jf').onsubmit=e=>{e.preventDefault();const n=$('#nm').value.trim(),f=$('#fd').value.trim();
     if(n.length<2){$('#jerr').textContent='Nikneymini yaz (ən azı 2 hərf)';return}if(f.length<2){$('#jerr').textContent='Sahəni yaz (məs. IT, marketinq)';return}
-    ls.set('sbq_name',n);ls.set('sbq_field',f);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'ljoin',id:pid,name:n,field:f});
+    let pv2;const pv=$('#ph').value.trim(),pd=pv.replace(/\D/g,'');if(pd.length<9){$('#jerr').textContent='Telefon nömrəni yaz (məs. 050 123 45 67)';return}if(pd.length===9||pd.length===10)pv2='994'+pd.replace(/^0/,'');else pv2=pd;
+    ls.set('sbq_name',n);ls.set('sbq_field',f);ls.set('sbq_phone',pv);$('#jb').disabled=true;$('#jerr').textContent=net.open?'':'Serverə qoşulur…';net.send({t:'ljoin',id:pid,name:n,field:f,phone:pv2});
     setTimeout(()=>{if(view==='ljoin'){$('#jb').disabled=false;$('#jerr').textContent='Serverə qoşulmaq alınmır. İnterneti yoxla və ya Wi-Fi ↔ mobil internet dəyiş.'}},7000)};
 }
 function ticketCard(){const me=S.lot.me;return `<div class="tk"><div class="sub">Siz lotereyadasınız!</div><div class="no">№${me.ticket}</div><div class="nm">${esc(me.name)}</div><div class="fd">${esc(me.field)}</div>
