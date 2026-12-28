@@ -1,5 +1,5 @@
 {
- "qi": 0,
+ "qi": 2,
  "cos": {
   "c58c26f8": {
    "name": "Royal Wedding",
@@ -188,6 +188,40 @@
    "body": "Здравствуйте.\n\nЯ знаю, что вы создаете свадебные приглашения и организуете незабываемые события в Новосибирске. Мы представляем Showband Group из Баку и специализируемся на ярких музыкальных программах для свадеб, помолвок и других мероприятий. Мы выезжаем на гастроли полным составом и предлагаем живой вокал, саксофон, скрипку, а также услуги профессионального ведущего Орхана Аббасова со звуковым и световым оборудованием.\n\nМы предлагаем рассмотреть партнерство, чтобы вы могли включать наши выступления в ваши проекты. Можем ли мы отправить вам нашу презентацию и условия сотрудничества?\n\nЕсли это не актуально, просто ответьте «нет», и мы больше не побеспокоим вас.\n\nОрхан Аббасов · Showband Group · +994 55 611 87 87 (WhatsApp) · https://showbandgroup.az",
    "mid": "<202612280345.76396935859@smtp-relay.mailin.fr>",
    "sent": "2026-12-28T03:45+00:00"
+  },
+  "5bef68c4": {
+   "name": "Piramida Tədbir Agentliyi",
+   "website": "https://piramida.az",
+   "email": "info@piramida.az",
+   "alt": [],
+   "title": "Piramida Təhsil və Karyera Mərkəzi - Kurslar və Qiymətlər",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "status": "sent",
+   "at": "2026-12-28",
+   "subject": "Əməkdaşlıq təklifi — Showband Group",
+   "body": "Salam Piramida Tədbir Agentliyi,\n\nSizin Bakıda toy və tədbir agentliyi kimi fəaliyyət göstərdiyinizi görürük. Biz də Bakıda fəaliyyət göstərən Showband Group-uq və tədbirlər üçün canlı musiqi, DJ, aparıcı, eləcə də qonaqlar üçün QR vasitəsilə interaktiv viktorina təqdim edirik.\n\nToy, korporativ tədbir və digər məclislər zamanı müştəriləriniz canlı musiqi və ya aparıcı istədikdə bizi tövsiyə edə və ya paketinizə dura bilərsiniz. Yerli komanda olaraq tərəfdaşlarımızla yaxşı şərtlərlə çalışırıq.\n\nVideolarımızı izləmək üçün https://showbandgroup.az/videolar/ səhifəsinə baxa bilərsiniz.\n\nTəqdimatımızı və şərtlərimizi göndərmək olarmi?\n\nƏgər bu mövzu aktual deyilsə, sadəcə \"yox\" yazın, bir daha yazmayaq.\n\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
+   "mid": "<202612280351.21483432272@smtp-relay.mailin.fr>",
+   "sent": "2026-12-28T03:51+00:00"
+  },
+  "4b1db642": {
+   "name": "ZENIT Event",
+   "website": "https://zenitevent.com.tr/",
+   "email": "info@zenitevent.com.tr",
+   "alt": [],
+   "title": "Antalya Organizasyon Şirketi & MICE | ZENIT Event",
+   "city": "Antalya",
+   "country": "Türkiye",
+   "lang": "tr",
+   "seg": "organizasyon şirketi",
+   "status": "sent",
+   "at": "2026-12-28",
+   "subject": "Antalya etkinliklerinizde Showband Group iş birliği",
+   "body": "ZENIT Event, Antalya’da organizasyon ve MICE hizmetleri sunan bir şirket. Biz Showband Group, Bakü merkezli bir gösteri bandıyız ve canlı müzik, DJ performansı, interaktif quiz ve ışık‑ses sistemimizle etkinliklerinize renk katıyoruz. Detaylar ve videolar için https://showbandgroup.az ve https://showbandgroup.az/videolar/ adreslerini ziyaret edebilirsiniz. Saxophone, keman ve vokal gibi enstrümanlarla akustik bir atmosfer sağlarken, QR kodlu telefon oyunları konuklarınızın katılımını artırır. Antalya’da düzenleyeceğiniz düğün, kurumsal etkinlik veya açılışta tam ekipman ve ekibimizle yer alabiliriz. Sunum ve 2027 koşullarımızı göndermemizi ister misiniz? Eğer bu teklif ilginizi çekmiyorsa sadece “no” yazarak yanıtlayabilirsiniz.\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
+   "mid": "<202612280351.77778484115@smtp-relay.mailin.fr>",
+   "sent": "2026-12-28T03:51+00:00"
   }
  },
  "domains": [
@@ -241,7 +275,18 @@
   "weddingpeople.ru",
   "ajur-wedding.ru",
   "lorange-wedding.ru",
-  "darilubov.ru"
+  "darilubov.ru",
+  "piramida.az",
+  "creativebaku.com",
+  "gilanevents.az",
+  "eventis.az",
+  "bakuproject.az",
+  "amalevent.az",
+  "stopevent.az",
+  "ultraevent.az",
+  "royalevent.az",
+  "masterevent.az",
+  "zenitevent.com.tr"
  ],
  "prompts": {}
 }
