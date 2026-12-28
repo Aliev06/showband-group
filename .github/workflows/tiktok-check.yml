@@ -13,6 +13,7 @@ jobs:
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_TOKEN_ORXAN: ${{ secrets.IG_TOKEN_ORXAN }}
     steps:
       - uses: actions/checkout@v4
-      - run: cd news && python3 igcheck.py
+      - run: python3 news/publish.py --ig-check

@@ -20,6 +20,7 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_TOKEN_ORXAN: ${{ secrets.IG_TOKEN_ORXAN }}
       UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
       YT_COOKIES: ${{ secrets.YT_COOKIES }}
