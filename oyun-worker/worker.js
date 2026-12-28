@@ -377,6 +377,12 @@ export class Room {
       await this.ctx.storage.put('offer', { on: !!m.on, pct, tx });
       return this.pushLeads();
     }
+    if (m.t === 'leadAdd') {   // admin əl ilə kontakt əlavə edir
+      const ph = phoneOf(m.phone); if (!ph) return this.send(ws, { t: 'err', msg: 'Nömrə düzgün deyil' });
+      const extra = {}; for (const k of ['type', 'date', 'note']) if (m[k]) extra[k] = clean(m[k]).slice(0, k === 'note' ? 200 : 40);
+      await this.saveLead({ phone: ph, name: clean(m.name).slice(0, 40), src: 'Əl ilə (admin)', extra });
+      return this.pushLeads();
+    }
     if (m.t === 'leadDel') { const ph = phoneOf(m.phone); if (ph) await this.ctx.storage.delete('lead:' + ph); return this.pushLeads(); }
     switch (m.t) {
       case 'saveSet': {
