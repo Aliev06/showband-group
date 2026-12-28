@@ -1,5 +1,5 @@
 {
- "qi": 3,
+ "qi": 4,
  "cos": {
   "c58c26f8": {
    "name": "Royal Wedding",
@@ -239,6 +239,23 @@
    "body": "Salam!\n\nSaytınızla tanış olduq və Bakıda tədbirlərin təşkili ilə məşğul olduğunuzu gördük.\n\nBiz Showband Group-uq — Orxan Abbasovun rəhbərlik etdiyi şou qrupu. Toy, nişan, korporativ tədbir və ad günlərində canlı musiqi (saksofon, skripka, vokal), DJ, aparıcı-şoumen və qonaqlar üçün telefonla interaktiv viktorina və lotereya təqdim edirik. Səs və işıq avadanlığımız özümüzdədir.\n\nSizə əməkdaşlıq təklif edirik: müştəriləriniz canlı musiqi, aparıcı və ya şou proqramı axtardıqda bizi tövsiyə edə və ya öz paketinizə daxil edə bilərsiniz. Tərəfdaşlıq şərtlərini birlikdə müzakirə edə bilərik.\n\nÇıxışlarımız: https://showbandgroup.az/videolar/\nSayt: https://showbandgroup.az\n\nTəqdimatımızı və 2027-ci il üçün şərtlərimizi göndərək?\n\nƏgər bu sizin üçün aktual deyilsə, sadəcə «yox» yazın — bir daha narahat etməyəcəyik.\n\nHörmətlə,\nOrxan Abbasov\nShowband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
    "mid": "<202612280356.10084404681@smtp-relay.mailin.fr>",
    "sent": "2026-12-28T03:56+00:00"
+  },
+  "6e949e4b": {
+   "name": "Dolce Vita Organizasyon",
+   "website": "https://dolcevitaorganizasyon.com",
+   "email": "info@dolcevitaorganizasyon.com",
+   "alt": [],
+   "title": "Dolce Vita Organizasyon | Antalya Wedding Planner & Etkinlik",
+   "city": "Antalya",
+   "country": "Türkiye",
+   "lang": "tr",
+   "seg": "düğün organizasyon firması",
+   "status": "sent",
+   "at": "2026-12-28",
+   "subject": "Antalya etkinlikleriniz için canlı müzik ve şov ekibi iş birliği",
+   "body": "Merhaba Dolce Vita Organizasyon,\n\nAntalya bölgesinde başarılı düğün ve etkinlik organizasyonlarına imza attığınızı biliyoruz.\n\nBakü merkezli Showband Group olarak, şovmen ve sunucu Orxan Abbasov yönetiminde etkinlikler için uluslararası sahne hizmeti sunuyoruz. Repertuarımızda canlı müzik, saksafon, vokal ve özel konuk interaktif oyunları yer alıyor. Kendi profesyonel ses ve ışık ekipmanımızla birlikte yurt dışındaki organizasyonlara tam kadro olarak seyahat ediyoruz.\n\nAntalya'daki etkinliklerinizde ekibimizle yer alarak ortak bir iş birliği yapmayı teklif ediyoruz. Sunumumuzu ve detaylı bilgileri gönderebilir miyiz?\n\nEğer bu teklif şu an için uygun değilse, sadece \"hayır\" yazarak yanıt vermeniz yeterlidir, bir daha rahatsız etmeyiz.\n\nSaygılarımla,\n\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · https://showbandgroup.az · Videolarımız: https://showbandgroup.az/videolar/",
+   "mid": "<202612280423.22524103154@smtp-relay.mailin.fr>",
+   "sent": "2026-12-28T04:23+00:00"
   }
  },
  "domains": [
@@ -305,7 +322,141 @@
   "masterevent.az",
   "zenitevent.com.tr",
   "bakueventgroup.az",
-  "mgroup.az"
+  "mgroup.az",
+  "dolcevitaorganizasyon.com"
  ],
- "prompts": {}
+ "prompts": {},
+ "dm": [
+  {
+   "name": "Dolce Vita Organizasyon",
+   "website": "https://dolcevitaorganizasyon.com",
+   "city": "Antalya",
+   "country": "Türkiye",
+   "lang": "tr",
+   "seg": "düğün organizasyon firması",
+   "ig": "organizasyondolcevita",
+   "tt": "",
+   "text": "Merhaba! Biz Bakü'den Showband Group'uz (şovmen Orxan Abbasov): canlı müzik, DJ, sunucu ve misafirler için interaktif oyun. Etkinliklerinizde iş birliği yapmak isteriz — tüm ekibimizle gelebiliriz. Videolarımız: showbandgroup.az/videolar — sunumumuzu gönderebilir miyiz?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Piramida Tədbir Agentliyi",
+   "website": "https://piramida.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "piramidatadbir",
+   "tt": "piramidatadbir",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Baku Event Group",
+   "website": "https://bakueventgroup.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "bakueventgroup",
+   "tt": "bakueventgroup",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Gilan Event Management",
+   "website": "https://gem.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "gilaneventmanagement",
+   "tt": "gilanevent",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Eventis Baku",
+   "website": "https://eventis.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "eventisbaku",
+   "tt": "eventisbaku",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Caspian Event Organizers",
+   "website": "https://ceo.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "caspian_event",
+   "tt": "caspianevent",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Fly Inn Event",
+   "website": "https://flyinnhotel.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "flyinnhotelbaku",
+   "tt": "flyinnhotel",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Proart Event Management",
+   "website": "https://proart.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "proart_baku",
+   "tt": "proartbaku",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Ultra Production",
+   "website": "https://ultraproduction.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "ultraproduction",
+   "tt": "ultraproduction",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  },
+  {
+   "name": "Happy Day Wedding and Event Agency",
+   "website": "https://happyday.az",
+   "city": "Bakı",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "toy və tədbir agentliyi",
+   "ig": "happydaybaku",
+   "tt": "happydaybaku",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Müştəriləriniz üçün əməkdaşlıq etmək istərdik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2026-12-28"
+  }
+ ],
+ "qd": 1
 }
