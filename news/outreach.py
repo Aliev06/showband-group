@@ -76,17 +76,18 @@ def gsearch(prompt):
 
 
 def groq_search(prompt):
-    """Groq Compound — modelin özü vebdə axtarır (pulsuz limit)."""
+    """Groq gpt-oss + browser_search — model özü vebdə axtarır (pulsuz limit)."""
     k = write.secret('GROQ_API_KEY')
     if not k: raise RuntimeError('GROQ_API_KEY yoxdur')
     last = ''
-    for m in ('groq/compound', 'compound-beta'):
+    for m in ('openai/gpt-oss-120b', 'openai/gpt-oss-20b'):
         try:
-            body = json.dumps({'model': m, 'temperature': 0.2, 'messages': [{'role': 'user', 'content': prompt.replace('Use Google Search.', 'Search the web.')}]}).encode()
+            body = json.dumps({'model': m, 'tools': [{'type': 'browser_search'}], 'temperature': 0.2,
+                               'messages': [{'role': 'user', 'content': prompt.replace('Use Google Search.', 'Search the web.')}]}).encode()
             req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body,
                                          headers={'authorization': 'Bearer ' + k, 'content-type': 'application/json', 'user-agent': 'showband-bot'})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return write.parse_json(json.load(r)['choices'][0]['message']['content'])
+            with urllib.request.urlopen(req, timeout=240) as r:
+                return write.parse_json(json.load(r)['choices'][0]['message']['content'].split('**Sources')[0])
         except Exception as e: last = f'{m}: {e}'
     raise RuntimeError(last)
 
@@ -132,10 +133,9 @@ def ddg(q):
 def companies(city, country, seg, n=10, lang='ru'):
     p = (f'Use Google Search. Find {n} real, currently operating companies of this type: "{seg}" in {city}, {country}. '
          'Only companies with their own official website (not directories, marketplaces or social networks). '
-         'Return ONLY a JSON array: [{"name": "...", "website": "https://..."}]')
-    res = web(f'{seg} {city} официальный сайт контакты' if lang == 'ru' else f'{seg} {city} iletişim' if lang == 'tr' else f'{seg} {city} contact')
-    if res: return res[:12]
-    for name, call in (('Groq compound', lambda: groq_search(p)), ('Gemini search', lambda: gsearch(p)),
+         'Include the public contact email from their site if you find it. '
+         'Return ONLY a JSON array: [{"name": "...", "website": "https://...", "email": "..."}]')
+    for name, call in (('Groq veb-axtarış', lambda: groq_search(p)),
                        ('AI bilik', lambda: write.gemini(p.replace('Use Google Search. ', '') + ' Only companies you are confident exist.', 0.2)),
                        ):
         try:
@@ -147,7 +147,8 @@ def companies(city, country, seg, n=10, lang='ru'):
     for c in res if isinstance(res, list) else []:
         w = (c.get('website') or '').strip()
         if w and not any(s in w for s in SKIP_DOMAINS):
-            out.append({'name': (c.get('name') or dom(w)).strip()[:80], 'website': w if w.startswith('http') else 'https://' + w})
+            out.append({'name': (c.get('name') or dom(w)).strip()[:80], 'website': w if w.startswith('http') else 'https://' + w,
+                        'email': (c.get('email') or '').strip().lower()})
     return out
 
 
@@ -270,6 +271,9 @@ def daily(n=12, notify=True):
             if not d or d in seen: continue
             seen.add(d); st['domains'].append(d)
             mails, title = emails_of(co['website'])
+            em = co.get('email') or ''
+            if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
+                mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
             if not mails: print('   – e-poçt yoxdur:', d); continue
             cid = hashlib.md5(d.encode()).hexdigest()[:8]
             c = {'name': co['name'], 'website': co['website'], 'email': mails[0], 'alt': mails[1:4], 'title': title[:120],
@@ -342,24 +346,7 @@ def on_reply(e):
 if __name__ == '__main__':
     a = sys.argv[1:] or ['daily']
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
-    elif a[0] == 'probe':
-        import urllib.error
-        for m in ('gemini-3.5-flash-lite',):
-            body = json.dumps({'contents': [{'parts': [{'text': 'List 3 event agencies in Almaty with websites. JSON array.'}]}], 'tools': [{'google_search': {}}]}).encode()
-            try:
-                req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=body, headers={'x-goog-api-key': write.key(), 'content-type': 'application/json'})
-                print(m, 'OK', urllib.request.urlopen(req, timeout=90).read()[:300])
-            except urllib.error.HTTPError as e: print(m, e.code, e.read()[:400])
-        for m in ('openai/gpt-oss-120b', 'openai/gpt-oss-20b'):
-            body = json.dumps({'model': m, 'tools': [{'type': 'browser_search'}], 'messages': [{'role': 'user', 'content': 'Search the web: 5 event agencies in Almaty with official websites and emails. Answer JSON array.'}]}).encode()
-            try:
-                req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body, headers={'authorization': 'Bearer ' + write.secret('GROQ_API_KEY'), 'content-type': 'application/json', 'user-agent': 'showband-bot'})
-                print(m, 'OK', json.load(urllib.request.urlopen(req, timeout=180))['choices'][0]['message']['content'][:1500])
-            except urllib.error.HTTPError as e: print(m, e.code, e.read()[:400])
-        sys.exit(0)
-        for q in ('ивент-агентство Алматы контакты', 'düğün organizasyon İstanbul iletişim', 'event management company Dubai contact'):
-            print(q, [x['website'] for x in web(q)][:5])
     elif a[0] == 'find':
         q = [x for x in QUERIES if x[0] == (a[1] if len(a) > 1 else 'Dubai')][0]
-        for co in companies(q[0], q[1], q[3]):
+        for co in companies(q[0], q[1], q[3], lang=q[2]):
             print(co['website'], emails_of(co['website'])[0][:3])

@@ -24,7 +24,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: |
           N="${{ inputs.n }}"; [ -z "$N" ] && [ "${{ github.event_name }}" = push ] && N="$(tr -dc 0-9 < news/outreach.trigger)"
-          if grep -q probe news/outreach.trigger 2>/dev/null && [ "${{ github.event_name }}" = push ]; then python news/outreach.py probe; else python news/outreach.py daily "${N:-12}"; fi
+          python news/outreach.py daily "${N:-12}"
       - if: always()
         run: |
           git config user.name "showband-bot"; git config user.email "bot@users.noreply.github.com"
