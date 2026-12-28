@@ -188,7 +188,7 @@ def page(p0, lang='az'):
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'Service', 'name': p['name'], 'description': p['desc'], 'url': url, 'image': f'{SITE}/img/{p["img"]}.webp',
          'inLanguage': lang, 'areaServed': {'@type': 'City', 'name': 'Bakı'},
-         'provider': {'@type': 'EntertainmentBusiness', 'name': 'Showband Group', 'url': SITE + '/', 'telephone': '+994556118787'},
+         'provider': {'@type': 'EntertainmentBusiness', 'name': 'Showband Group', 'url': SITE + '/', 'telephone': '+994556118787', 'email': 'info@showbandgroup.az'},
          'offers': {'@type': 'Offer', 'price': p['price'], 'priceCurrency': 'AZN', 'url': url,
                     **({'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': p['price'], 'priceCurrency': 'AZN'}} if p.get('from') else {})}},
         {'@type': 'BreadcrumbList', 'itemListElement': [

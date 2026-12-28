@@ -161,7 +161,7 @@ def page(p0, lang='az'):
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'Service', 'name': re.sub('<[^>]+>', '', p['h1']), 'description': p['desc'], 'url': url,
          'areaServed': [{'@type': 'City', 'name': 'Bakı'}, {'@type': 'Country', 'name': 'Azərbaycan'}], 'image': f'{SITE}/{p["img"].replace(".webp", ".jpg")}',
-         'provider': {'@type': 'EntertainmentBusiness', 'name': 'Showband Group', 'url': SITE + '/', 'telephone': '+994556118787'}},
+         'provider': {'@type': 'EntertainmentBusiness', 'name': 'Showband Group', 'url': SITE + '/', 'telephone': '+994556118787', 'email': 'info@showbandgroup.az'}},
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]},
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': L['home'], 'item': SITE + '/'},

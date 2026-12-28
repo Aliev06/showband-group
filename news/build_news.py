@@ -145,6 +145,7 @@ def foot(rel):
   <a class="logo" href="{rel}"><img src="{rel}img/logo.png" alt="Showband Group" width="900" height="258"></a>
   <p>Toy, nişan, ad günü və korporativ tədbirlər üçün canlı musiqi və şou. Bakı.</p>
   <p class="pt"><a href="{rel}toy/">Toy və nişan</a> · <a href="{rel}korporativ/">Korporativ</a> · <a href="{rel}ad-gunu/">Ad günü</a></p>
+  <p class="pt"><a href="tel:+994556118787">+994 55 611 87 87</a> · <a href="mailto:info@showbandgroup.az">info@showbandgroup.az</a></p>
   <p class="pt">© {y} Showband Group · <a href="{rel}">Ana səhifə</a> · <a href="{rel}xeberler/">Xəbərlər</a> · <a href="{rel}#bron">Bron</a></p>
  </footer>
 </div>
