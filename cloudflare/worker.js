@@ -75,6 +75,10 @@ export default {
 
     // ✏️ Başlığı dəyiş — botun sualına cavab
     const m = u.message;
+    if (m && /^\/id(@\w+)?$/i.test((m.text || '').trim())) {   // qrup ID-sini öyrənmək üçün
+      await tg('sendMessage', { chat_id: m.chat.id, text: `chat_id: ${m.chat.id}` + (m.message_thread_id ? `\nthread: ${m.message_thread_id}` : '') });
+      return new Response('ok');
+    }
     const cmd = m && String(m.chat.id) === String(env.CHAT_ID) && ((m.text || '').trim().match(/^\/(xeberler|yeni|tedbir)(@\w+)?$/i) || [])[1];
     if (cmd) {
       await gh({ kind: 'cmd', cmd: cmd.toLowerCase(), chat_id: m.chat.id });
