@@ -1,0 +1,13 @@
+name: yt test
+on: {push: {branches: [yt-test]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -q yt-dlp imageio-ffmpeg
+      - run: |
+          FF=$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
+          yt-dlp --ffmpeg-location "$FF" -f "bv*[height<=1280][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b" -o "t.%(ext)s" "https://youtu.be/qEZGGuNOckM" 2>&1 | tail -15 || true
+          ls -la t.* || echo NOFILE
+          curl -s -o th.jpg -w "%{http_code} %{size_download}\n" https://i.ytimg.com/vi/qEZGGuNOckM/maxresdefault.jpg
+          curl -s "https://www.youtube.com/oembed?url=https://youtu.be/qEZGGuNOckM&format=json" | head -c 300
