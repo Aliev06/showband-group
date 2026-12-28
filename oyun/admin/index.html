@@ -97,6 +97,7 @@ textarea{resize:vertical;min-height:60px;font:600 15px var(--s)}
   <div id="main" hidden style="display:grid;gap:16px">
     <div class="mode" role="group"><button data-mode="quiz" aria-pressed="true">🎮 Viktorina</button><button data-mode="lottery" aria-pressed="false">🎟 Lotereya</button></div>
     <div class="tools"><button class="btn gh" id="scr">🖥 Böyük ekrana çıxar</button><button class="btn gh" id="qrb">▦ QR masalar üçün</button></div>
+    <button class="btn gh" id="bopen">📇 Müştəri bazası <span class="muted" id="bcnt"></span></button>
     <p class="muted" style="font-size:13px;margin-top:-6px">QR hər şey üçün birdir — qonaqların telefonu yuxarıda seçdiyin rejimə özü keçir.</p>
 
     <section id="t-game" style="display:grid;gap:16px">
@@ -129,6 +130,23 @@ textarea{resize:vertical;min-height:60px;font:600 15px var(--s)}
       <div class="card"><h2>Qaliblər</h2><div class="lst wn" id="wins"><p class="muted">Hələ çəkiliş olmayıb</p></div></div>
       <div class="card"><h2>İştirakçılar</h2><div class="lst" id="ents"><p class="muted">Hələ heç kim yazılmayıb</p></div></div>
       <div class="card"><h2>Yeni lotereya</h2><p class="muted">Bütün biletlər və qaliblər silinir — növbəti tədbir üçün.</p><button class="btn dg" id="lnew">Lotereyanı sıfırla</button></div>
+    </section>
+
+    <section id="t-base" hidden style="display:grid;gap:16px">
+      <div class="card">
+        <div class="row" style="align-items:center"><h2 style="margin:0">📇 Müştəri bazası</h2><button class="btn gh" id="bclose" style="flex:0 0 auto">← Oyuna qayıt</button></div>
+        <div class="stats"><div class="stat"><span class="k">Kontakt</span><b id="bn">0</b></div><div class="stat"><span class="k">Saytdan</span><b id="bs">0</b></div><div class="stat"><span class="k">Oyundan</span><b id="bg">0</b></div></div>
+        <input type="text" id="bq" placeholder="Axtar: ad, nömrə, tədbir…">
+        <div class="row"><button class="btn gh" id="bcsv">⬇️ Excel (CSV)</button><button class="btn gh" id="bcopy">📋 Bütün nömrələri kopyala</button></div>
+        <p class="muted" id="bmsg" style="margin:0;font-size:13px"></p>
+        <div class="lst" id="blist" style="max-height:520px"><p class="muted">Hələ kontakt yoxdur</p></div>
+      </div>
+      <div class="card"><h2>Saytda endirim pəncərəsi</h2>
+        <p class="muted" style="margin:0">Sayta girənə bir dəfə göstərilir: «2027 bronu üçün −X% — WhatsApp nömrənizi yazın». Yazılan nömrələr bura düşür.</p>
+        <div class="row" style="align-items:center"><label style="display:flex;gap:10px;align-items:center;flex:1 1 200px"><input type="checkbox" id="oon" style="width:22px;height:22px"> Pəncərə açıqdır</label>
+          <label style="display:flex;gap:8px;align-items:center;flex:0 0 auto">Endirim <input type="text" id="opct" inputmode="numeric" maxlength="2" style="width:64px;text-align:center"> %</label></div>
+        <button class="btn" id="osave">Yadda saxla</button>
+      </div>
     </section>
 
     <div class="sheet" id="edw" hidden>
@@ -167,8 +185,31 @@ function onMsg(m){
   if(m.t==='err'&&m.e==='ended'){$('#lerr').textContent='Lotereya bitib — «Davam et» bas';return}
   if(m.t==='err'){if(m.e==='pin'){authed=false;$('#perr').textContent='PIN səhvdir';$('#login').hidden=false;$('#main').hidden=true;try{sessionStorage.removeItem('sbq_pin')}catch(e){}}
     if(m.e==='set')$('#gerr').textContent='Bu dəstdə sual yoxdur';return}
-  if(m.t==='admin'){if(!authed){authed=true;$('#perr').textContent='';try{sessionStorage.setItem('sbq_pin',pin)}catch(e){}$('#login').hidden=true;$('#main').hidden=false;try{drawQR()}catch(e){}}A=m;render()}
+  if(m.t==='leads'){LEADS=m.list;OFFER=m.offer;renderBase();return}
+  if(m.t==='admin'){if(!authed)setTimeout(()=>net.send({t:'leads'}),300);if(!authed){authed=true;$('#perr').textContent='';try{sessionStorage.setItem('sbq_pin',pin)}catch(e){}$('#login').hidden=true;$('#main').hidden=false;try{drawQR()}catch(e){}}A=m;render()}
 }
+// ---------- müştəri bazası ----------
+let BASE=false,LEADS=[],OFFER={on:false,pct:10};
+const fph2=p=>/^994\d{9}$/.test(p)?'+994 '+p.slice(3,5)+' '+p.slice(5,8)+' '+p.slice(8,10)+' '+p.slice(10):'+'+p;
+const fdt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()};
+function bfilt(){const q=($('#bq').value||'').toLowerCase().replace(/\s/g,'');return LEADS.filter(l=>!q||[l.name,l.phone,l.field,(l.srcs||[]).join(' '),fph2(l.phone)].join(' ').toLowerCase().replace(/\s/g,'').includes(q))}
+function renderBase(){
+  $('#bcnt').textContent=LEADS.length?'· '+LEADS.length:'';
+  $('#bn').textContent=LEADS.length;$('#bs').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Sayt'))).length;$('#bg').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Oyun'))).length;
+  const L=bfilt();
+  $('#blist').innerHTML=L.length?L.map(l=>`<div style="flex-wrap:wrap"><span style="flex:1 1 180px">${esc(l.name||'—')}${l.field?' <small>· '+esc(l.field)+'</small>':''}<br><a href="tel:+${esc(l.phone)}" style="color:inherit">${fph2(l.phone)}</a></span><small style="flex:1 1 200px;white-space:normal">${esc((l.srcs||[]).join(' · '))}${l.extra&&l.extra.date?' · tarix '+esc(l.extra.date):''}<br>${fdt(l.last)}</small></div>`).join(''):'<p class="muted">'+(LEADS.length?'Tapılmadı':'Hələ kontakt yoxdur')+'</p>';
+  if(document.activeElement!==$('#opct'))$('#opct').value=OFFER.pct||10;$('#oon').checked=!!OFFER.on;
+}
+$('#bopen').onclick=()=>{BASE=true;net.send({t:'leads'});if(A)render();scrollTo(0,0)};
+$('#bclose').onclick=()=>{BASE=false;if(A)render()};
+$('#bq').oninput=renderBase;
+$('#bcsv').onclick=()=>{const L=bfilt(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Ad','Telefon','Sahə','Haradan','Tədbir növü','Tarix (bron)','Son dəfə']].concat(L.map(l=>[l.name,'+'+l.phone,l.field,(l.srcs||[]).join(' | '),l.extra&&l.extra.type,l.extra&&l.extra.date,fdt(l.last)]));
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='showband_baza_'+new Date().toISOString().slice(0,10)+'.csv';a.click();$('#bmsg').textContent='Fayl yükləndi: '+L.length+' kontakt'};
+$('#bcopy').onclick=()=>{const t=bfilt().map(l=>'+'+l.phone).join('\n');navigator.clipboard.writeText(t).then(()=>{$('#bmsg').textContent=bfilt().length+' nömrə kopyalandı — WhatsApp Business-də yayım siyahısına yapışdırın'},()=>{$('#bmsg').textContent='Kopyalamaq alınmadı'})};
+$('#osave').onclick=()=>{net.send({t:'offerSet',on:$('#oon').checked,pct:$('#opct').value});$('#bmsg').textContent='Saxlanıldı';};
+
 $('#login').onsubmit=e=>{e.preventDefault();pin=$('#pin').value.trim();if(!pin){$('#perr').textContent='PIN yaz';return}
   $('#perr').textContent=net.open?'Yoxlanılır…':'Serverə qoşulur…';net.send({t:'auth',pin});
   setTimeout(()=>{if(!authed&&!/səhv/.test($('#perr').textContent))$('#perr').textContent='Serverə qoşulmaq alınmır. İnterneti yoxla və ya Wi-Fi ↔ mobil internet dəyiş.'},7000)};
@@ -181,7 +222,7 @@ function ord(n){const l=n%10,t=n%100;const s=l?{1:'ci',2:'ci',3:'cü',4:'cü',5:
 function renderLot(){
   const a=A,L=a.lot;
   document.querySelectorAll('[data-mode]').forEach(b=>{if(!b.dataset.sure)b.setAttribute('aria-pressed',b.dataset.mode===a.mode)});
-  $('#t-game').hidden=a.mode==='lottery';$('#t-lot').hidden=a.mode!=='lottery';
+  $('#t-game').hidden=BASE||a.mode==='lottery';$('#t-lot').hidden=BASE||a.mode!=='lottery';$('#t-base').hidden=!BASE;
   const fph=p=>esc(/^994\d{9}$/.test(p)?'+994 '+p.slice(3,5)+' '+p.slice(5,8)+' '+p.slice(8,10)+' '+p.slice(10):'+'+p);
   $('#ln').textContent=L.n;$('#lw').textContent=L.winners.length;$('#lo').textContent=L.open?'Açıq':'Bağlı';
   $('#lopen').textContent=L.open?'Qeydiyyatı bağla':'Qeydiyyatı aç';

@@ -20,6 +20,15 @@ export default {
       const id = env.ROOM.idFromName('main');
       return env.ROOM.get(id).fetch(req);
     }
+    if (url.pathname === '/lead' || url.pathname === '/offer') {   // müştəri bazası (sayt)
+      const origin = req.headers.get('origin') || '';
+      const cors = { 'access-control-allow-origin': ORIGINS.includes(origin) || (env.DEV && origin) ? origin : ORIGINS[0], 'access-control-allow-headers': 'content-type',
+                     'access-control-allow-methods': 'GET, POST', 'content-type': 'application/json', vary: 'origin' };
+      if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+      if (url.pathname === '/lead' && (req.method !== 'POST' || (origin && !ORIGINS.includes(origin) && !env.DEV))) return new Response('{}', { status: 403, headers: cors });
+      const r = await env.ROOM.get(env.ROOM.idFromName('main')).fetch(req);
+      return new Response(await r.text(), { status: r.status, headers: cors });
+    }
     return new Response('Showband Oyun', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 };
@@ -67,6 +76,32 @@ export class Room {
     if (L.entries[pid] || (!L.open && !force) || Object.keys(L.entries).length >= MAX_TICKETS) return false;
     L.entries[pid] = { ticket: L.next++, name, field: field || '—', at: Date.now() }; return true;
   }
+  // ---------- müştəri bazası: lead:<telefon> ----------
+  async saveLead({ phone, name, field, src, extra }) {
+    if (!phone) return;
+    const k = 'lead:' + phone, now = Date.now();
+    const o = (await this.ctx.storage.get(k)) || { phone, at: now, srcs: [] };
+    if (name) o.name = name; if (field) o.field = field;
+    if (extra && Object.keys(extra).length) o.extra = { ...(o.extra || {}), ...extra };
+    if (src && !o.srcs.includes(src)) o.srcs = [...o.srcs, src].slice(-10);
+    o.last = now;
+    await this.ctx.storage.put(k, o);
+  }
+  eventLabel() {   // «Oyun · 28.12.2026» (Bakı vaxtı)
+    const d = new Date(Date.now() + 4 * 3600e3);
+    return `Oyun · ${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()}`;
+  }
+  async leads() {
+    const m = await this.ctx.storage.list({ prefix: 'lead:' });
+    return [...m.values()].sort((a, b) => b.last - a.last);
+  }
+  async offer() { return (await this.ctx.storage.get('offer')) || { on: false, pct: 10 }; }
+  async pushLeads() {
+    const ad = this.admins(); if (!ad.length) return;
+    const v = { t: 'leads', list: await this.leads(), offer: await this.offer() };
+    for (const w of ad) this.send(w, v);
+  }
+
   // ---------- yenidən giriş: telefon və ya ad+sahə ilə öz qeydiyyatına qayıtmaq ----------
   findPerson(pid, name, phone, field) {   // köhnə id, 'taken' və ya null
     const g = this.g, L = this.L, nm = name.toLowerCase(), fd = (field || '').toLowerCase();
@@ -108,6 +143,18 @@ export class Room {
   saveL() { return this.ctx.storage.put('L', this.L); }
 
   async fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path === '/offer') return new Response(JSON.stringify(await this.offer()));
+    if (path === '/lead') {
+      let b = {}; try { b = await req.json(); } catch (e) {}
+      const phone = phoneOf(b.phone);
+      if (!phone) return new Response('{"ok":0,"e":"phone"}', { status: 400 });
+      const src = b.src === 'bron' ? 'Sayt · bron forması' : 'Sayt · endirim pəncərəsi';
+      const extra = {}; for (const k of ['type', 'date', 'guests', 'pk', 'lang']) if (b[k]) extra[k] = clean(b[k], 40);
+      await this.saveLead({ phone, name: clean(b.name, 40), src, extra });
+      this.pushLeads();
+      return new Response('{"ok":1}');
+    }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const r = new URL(req.url).searchParams.get('role');
@@ -272,6 +319,7 @@ export class Room {
       else if (this.L.entries[pid] && (field.length >= 2 || phone)) { if (field.length >= 2) this.L.entries[pid].field = field; if (phone) this.L.entries[pid].phone = phone; await this.saveL(); }
       at.pid = pid; ws.serializeAttachment(at);
       await this.save();
+      if (phone) { await this.saveLead({ phone, name, field, src: this.eventLabel() }); this.pushLeads(); }
       this.send(ws, this.stateFor(pid));
       return this.pushCounts();
     }
@@ -293,6 +341,7 @@ export class Room {
       if (phone) L.entries[pid].phone = phone;
       at.pid = pid; ws.serializeAttachment(at);
       await this.saveL();
+      if (phone) { await this.saveLead({ phone, name, field, src: this.eventLabel() }); this.pushLeads(); }
       if (this.addQuiz(pid, name)) { if (phone) g.players[pid].phone = phone; await this.save(); this.pushCounts(); }
       else if (phone && g.players[pid] && !g.players[pid].phone) { g.players[pid].phone = phone; await this.save(); }
       this.send(ws, this.stateFor(pid));
@@ -317,6 +366,13 @@ export class Room {
     }
     if (!at.authed) return this.send(ws, { t: 'err', e: 'pin' });
     const g = this.g;
+    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer() });
+    if (m.t === 'offerSet') {
+      const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
+      await this.ctx.storage.put('offer', { on: !!m.on, pct });
+      return this.pushLeads();
+    }
+    if (m.t === 'leadDel') { const ph = phoneOf(m.phone); if (ph) await this.ctx.storage.delete('lead:' + ph); return this.pushLeads(); }
     switch (m.t) {
       case 'saveSet': {
         const s = m.set || {};

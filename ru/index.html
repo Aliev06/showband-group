@@ -572,6 +572,32 @@ $('frm').addEventListener('submit',function(e){e.preventDefault();var f=$('frm')
  var ev=evById(g('type')),pk=PK.filter(function(p){return p.id===g('pk')})[0];
  var txt=t('w_hi')+'\n'+t('f_type')+': '+(ev?ev.n[li]:'—')+'\n'+t('f_date')+': '+(g('date')||'—')+'\n'+t('f_guests')+': '+(g('guests')||'—')+(pk?'\n'+t('f_pk')+': '+pk.n[li]:'')+'\n'+t('f_name')+': '+g('name')+'\n'+t('f_phone')+': '+g('phone');
  $('wa').href='https://wa.me/994556118787?text='+encodeURIComponent(txt);$('wa').hidden=false;$('msg').textContent=t('f_ok');if(window.gtag)gtag('event','generate_lead',{form:'bron',event_type:g('type'),package:g('pk')})});
+// müştəri bazası: bron forması + endirim pəncərəsi → oyun.showbandgroup.az/lead
+var LEADAPI=/^(localhost|127\.)/.test(location.hostname)?'http://127.0.0.1:8787':'https://oyun.showbandgroup.az';
+function ph994(v){var d=String(v||'').replace(/\D/g,'');if(d.length===10&&d[0]==='0')d='994'+d.slice(1);else if(d.length===9)d='994'+d;return d.length>=9&&d.length<=15?d:''}
+function sendLead(o){try{o.lang=L;fetch(LEADAPI+'/lead',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(function(){})}catch(e){}}
+$('frm').addEventListener('submit',function(){var f=$('frm'),g=function(n){var el=f.querySelector('[name='+n+']');return el?el.value.trim():''},p=ph994(g('phone'));
+ if(g('name')&&p){sendLead({src:'bron',name:g('name'),phone:p,type:g('type'),date:g('date'),guests:g('guests'),pk:g('pk')});try{localStorage.setItem('sb_lead','1')}catch(e){}}});
+(function(){var T={t:['2027 bronu üçün −{p}% endirim','Скидка −{p}% на бронь 2027','−{p}% off 2027 bookings'],
+ s:['WhatsApp nömrənizi yazın — təklifi və boş tarixləri göndərək.','Оставьте номер WhatsApp — пришлём предложение и свободные даты.','Leave your WhatsApp number — we will send the offer and free dates.'],
+ c:['Showband Group-dan təkliflər almağa razıyam','Согласен(на) получать предложения от Showband Group','I agree to receive offers from Showband Group'],
+ b:['Göndər','Отправить','Send'],ok:['Təşəkkürlər! Tezliklə WhatsApp-da yazacağıq.','Спасибо! Скоро напишем вам в WhatsApp.','Thank you! We will message you on WhatsApp soon.'],
+ ep:['Nömrəni yaz (məs. 050 123 45 67)','Укажите номер (напр. 050 123 45 67)','Enter your number (e.g. 050 123 45 67)'],ec:['Razılıq qutusunu işarələ','Отметьте согласие','Please tick the consent box'],x:['Bağla','Закрыть','Close']};
+ var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+ if(ls('sb_lead')||(+ls('sb_pop')||0)>Date.now()-14*864e5)return;
+ fetch(LEADAPI+'/offer').then(function(r){return r.json()}).then(function(o){if(!o||!o.on)return;var shown=false;
+  function show(){if(shown||ls('sb_lead'))return;shown=true;var p=o.pct||10,d=document.createElement('div');d.id='lpop';
+   d.innerHTML='<style>#lpop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:90;width:min(360px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:lpi .35s ease}@keyframes lpi{from{transform:translateY(20px);opacity:0}}#lpop h4{font:700 18px/1.2 var(--d);margin:0 26px 8px 0}#lpop h4 em{font-style:normal;color:var(--red2)}#lpop p{color:var(--mute);font-size:13.5px;line-height:1.5;margin:0 0 12px}#lpop input[type=tel]{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--fg);font:inherit;font-size:16px}#lpop label{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mute);margin:10px 0 12px;line-height:1.4}#lpop label input{margin-top:2px;accent-color:var(--red)}#lpop button.go{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:13px;font:700 15px var(--s);cursor:pointer}#lpop .x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;border-radius:50%;background:var(--card2);color:var(--mute);font-size:18px;cursor:pointer}#lpop .er{color:var(--red2);font-size:12.5px;margin:-4px 0 8px;min-height:0}</style>'
+    +'<button class="x" aria-label="'+T.x[li]+'">×</button><h4>'+T.t[li].replace('{p}',p).replace(/(−\d+%)/,'<em>$1</em>')+'</h4><p>'+T.s[li]+'</p>'
+    +'<form novalidate><input type="tel" inputmode="tel" autocomplete="tel" placeholder="050 123 45 67" aria-label="WhatsApp"><label><input type="checkbox" checked> '+T.c[li]+'</label><div class="er"></div><button class="go">'+T.b[li]+'</button></form>';
+   document.body.appendChild(d);
+   d.querySelector('.x').onclick=function(){ls('sb_pop',Date.now());d.remove()};
+   d.querySelector('form').onsubmit=function(e){e.preventDefault();var ph=ph994(d.querySelector('input[type=tel]').value),er=d.querySelector('.er');
+    if(!ph){er.textContent=T.ep[li];return}if(!d.querySelector('label input').checked){er.textContent=T.ec[li];return}
+    sendLead({src:'popup',phone:ph});ls('sb_lead','1');if(window.gtag)gtag('event','generate_lead',{form:'popup'});
+    d.querySelector('form').outerHTML='<p style="color:var(--fg);margin:0">✅ '+T.ok[li]+'</p>';setTimeout(function(){d.remove()},4000)}}
+  setTimeout(show,20000);addEventListener('scroll',function sc(){if(scrollY>document.body.scrollHeight*.45){removeEventListener('scroll',sc);show()}},{passive:true});
+ }).catch(function(){})})();
 // wave + crowd
 var w='';for(var i=0;i<64;i++){var h=20+Math.abs(Math.sin(i*1.7)*60)+((i*37)%30);w+='<i style="height:'+Math.min(100,h)+'%;animation-delay:-'+((i*0.13)%1.2).toFixed(2)+'s"></i>'}$('wave').innerHTML=w;
 var cs='',x=0,r=3;function rn(){r=(r*9301+49297)%233280;return r/233280}
