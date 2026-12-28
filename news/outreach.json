@@ -1,5 +1,5 @@
 {
- "qi": 9,
+ "qi": 12,
  "cos": {
   "c58c26f8": {
    "name": "Royal Wedding",
@@ -52,6 +52,40 @@
    "subject": "Музыкальное сопровождение для мероприятий El Wedding",
    "body": "Здравствуйте.\n\nМы знаем, что команда El Wedding создает авторские свадьбы и мероприятия под ключ в разных городах, и нам близлен ваш уровень организации.\n\nЯ представляю Showband Group из Баку — это кавер-группа во главе с ведущим Орханом Аббасовым. Мы делаем живую музыку, интерактивные игры для гостей через QR-коды и привозим свой звук и свет для свадеб и дней рождения. Предлагаем партнерство: вы можете включать наше шоу в ваши проекты в Казани, а мы приедем полным составом.\n\nПожалуйста, скажите, можем ли мы отправить нашу презентацию и условия?\n\nЕсли это не актуально, просто ответьте \"нет\", и мы больше не напишем.\n\nОрхан Аббасов · Showband Group · +994 55 611 87 87 (WhatsApp) · https://showbandgroup.az",
    "msg": 428
+  },
+  "0f10b2ca": {
+   "name": "Big Event Kazan",
+   "website": "https://bigevent.ru",
+   "email": "info@bigevent.ru",
+   "alt": [
+    "request@bigevent.ru"
+   ],
+   "title": "Big Event — ивент-агентство полного цикла в Воронеже",
+   "city": "Казань",
+   "country": "Россия",
+   "lang": "ru",
+   "seg": "агентство корпоративных мероприятий",
+   "status": "draft",
+   "at": "2026-12-28",
+   "subject": "Предложение сотрудничества для Big Event Kazan",
+   "body": "Добрый день. Мы знаем, что Big Event — ивент‑агентство полного цикла в Воронеже, работающие в Казани. Я представляю Showband Group из Баку, музыкальный коллектив под руководством Орхана Аббасова. Мы предлагаем живую музыку с саксофоном и скрипкой, профессионального DJ и интерактивную викторину для гостей через QR‑коды. Весь звук и свет мы обеспечиваем самостоятельно, а команда готова выехать в Казань. Подробности на https://showbandgroup.az и видеоматериалы https://showbandgroup.az/videolar/. Подскажите, можем ли мы выслать презентацию и условия на 2027 год? Если это не актуально, просто ответьте «no» и мы больше не будем писать.\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
+   "msg": 430
+  },
+  "5e785f2e": {
+   "name": "Grand Wedding",
+   "website": "https://grand-wedding.ru",
+   "email": "info@grandwedding.pro",
+   "alt": [],
+   "title": "Организация свадьбы в Казани - Свадебное агентство GRANDWEDDING (КАЗАНЬ)",
+   "city": "Екатеринбург",
+   "country": "Россия",
+   "lang": "ru",
+   "seg": "свадебное агентство",
+   "status": "draft",
+   "at": "2026-12-28",
+   "subject": "Предложение сотрудничества для Grand Wedding",
+   "body": "Grand Wedding — свадебное агентство, организующее свадьбы в Казани и Екатеринбурге. Мы — шоу‑группа из Баку, под руководством Орхана Аббасова, и предлагаем живую музыку (саксофон, скрипка, вокал), профессионального DJ и интерактивную викторину с лотереей для гостей через QR‑коды. Наши специалисты привезут собственный звук и свет, чтобы создать атмосферу праздника. Мы готовы выступить на ваших мероприятиях в Екатеринбурге, приехав с полной командой. Подробнее о нас на сайте https://showbandgroup.az и в видеороликах https://showbandgroup.az/videolar/. Можем ли мы отправить вам презентацию и условия на 2027 год? Если это не актуально, просто ответьте «no», и мы больше не будем писать.\nOrxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az",
+   "msg": 431
   }
  },
  "domains": [
@@ -61,7 +95,36 @@
   "maltsevawed.ru",
   "prowedding-kzn.ru",
   "celebrateit.ru",
-  "el-wedding.ru"
+  "el-wedding.ru",
+  "maximossa.ru",
+  "art-picnic.ru",
+  "kazan-event.ru",
+  "kazanevent.com",
+  "profi-kazan.ru",
+  "bigevent.ru",
+  "etaj-kazan.ru",
+  "kreativ-kazan.ru",
+  "korporativ-kazan.ru",
+  "eventcity-kzn.ru",
+  "apelsin-ekb.ru",
+  "krutaya-svadba.ru",
+  "bogema-ekb.ru",
+  "raduga-ekb.ru",
+  "artevent-ekb.ru",
+  "prazdnik-ekb.com",
+  "toplogistic-event.ru",
+  "showtime-ekb.ru",
+  "megapolis-event.ru",
+  "enigma-ekb.ru",
+  "mojo-wedding.ru",
+  "wedo-agency.ru",
+  "svadba-ekb.ru",
+  "behappy-ekb.ru",
+  "marryme-ekb.ru",
+  "wedding-rich.ru",
+  "amour-ekb.ru",
+  "happyday-ekb.ru",
+  "grand-wedding.ru"
  ],
  "prompts": {}
 }
