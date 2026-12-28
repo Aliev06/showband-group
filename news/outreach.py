@@ -195,7 +195,7 @@ def emails_of(site):
         t = t.replace('&#64;', '@').replace('[at]', '@').replace('(at)', '@')
         for m in MAIL.findall(t) + re.findall(r'mailto:([^"\'?>\s]+)', t):
             m = urllib.parse.unquote(m).strip('.').lower()
-            if not BAD_MAIL.search(m) and m not in found: found.append(m)
+            if MAIL.fullmatch(m) and not BAD_MAIL.search(m) and m not in found: found.append(m)
     rank = lambda m: (0 if m.split('@')[1].removeprefix('www.') == d else 1,
                       next((i for i, p in enumerate(('event', 'info', 'hello', 'contact', 'sales', 'office', 'zakaz', 'order')) if m.startswith(p)), 9))
     title = re.search(r'<title[^>]*>([^<]{2,120})', home, re.I)
