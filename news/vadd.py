@@ -14,12 +14,13 @@ ROOT = os.path.dirname(HERE)
 INDEX = os.path.join(ROOT, 'index.html')
 VID = os.path.join(ROOT, 'video')
 
-CATS = [('toy', '💍 Toy'), ('acilis', '✨ Toy açılışı'), ('band', '🎷 Band'), ('korp', '🏢 Korporativ'),
-        ('adgunu', '🎂 Ad günü'), ('party', '🎓 Son zəng & Party'), ('diger', '🎬 Digər')]
+# Saytdakı kateqoriyalar (videos.py CATS) — eyni adlar və sıra
+CATS = [('toy', '💍 Toy'), ('band', '🎷 İnstrumental Band'), ('korp', '🏢 Korporativ'), ('adgunu', '🎂 Ad günü'),
+        ('party', '🎓 Son Zəng & Party'), ('acilis', '🎉 Açılış'), ('diger', '🎬 Digər')]
 CATN = {'toy': ['Toy', 'Свадьба', 'Wedding'], 'korp': ['Korporativ', 'Корпоратив', 'Corporate'],
         'adgunu': ['Ad günü', 'День рождения', 'Birthday'], 'party': ['Party', 'Вечеринка', 'Party'],
         'band': ['İnstrumental Band', 'Инструментальный бэнд', 'Instrumental Band'],
-        'acilis': ['Toy açılışı', 'Открытие свадьбы', 'Wedding opening'], 'diger': ['Səhnədə', 'На сцене', 'On stage']}
+        'acilis': ['Açılış', 'Открытие', 'Opening'], 'diger': ['Səhnədə', 'На сцене', 'On stage']}
 
 
 def yt_id(text):
@@ -141,6 +142,17 @@ def remove(k):
 
 def rebuild():
     subprocess.run(['python3', os.path.join(HERE, 'build_news.py')], cwd=HERE, check=False, timeout=600)
+
+
+def retry(k):
+    """Yükləmə alınmamış videonu yenidən yükləyir (sayt kartı artıq var). (promo: bool, err)."""
+    yid = next((c['yt'] for c in __import__('videos').clips() if c['k'] == k), '')
+    if not yid: return False, 'video saytda tapılmadı'
+    tmp = os.path.join(tempfile.mkdtemp(), 'src.mp4')
+    src, err = download(yid, tmp)
+    if not src: return False, err
+    try: encode(src, k); return True, ''
+    except Exception as x: return False, f'ffmpeg: {x}'
 
 
 def add(yid, cat, title=''):

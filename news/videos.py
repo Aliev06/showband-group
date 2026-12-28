@@ -16,7 +16,7 @@ CATS = [
     ('korporativ', 'korp', 'Korporativ', 'Korporativ', 'Salam! Korporativ tədbir üçün məlumat almaq istəyirəm.'),
     ('ad-gunu', 'adgunu', 'Ad günü', 'Ad günü', 'Salam! Ad günü üçün məlumat almaq istəyirəm.'),
     ('party', 'party', 'Son Zəng & Party', 'Son Zəng & Party', 'Salam! Son zəng / party üçün məlumat almaq istəyirəm.'),
-    ('acilis', 'acilis', 'Toy açılışı', 'Açılış', 'Salam! Toy açılışı üçün məlumat almaq istəyirəm.'),
+    ('acilis', 'acilis', 'Açılışlar', 'Açılış', 'Salam! Açılış tədbiri üçün məlumat almaq istəyirəm.'),
     ('diger', 'diger', 'Digər çıxışlar', 'Digər', 'Salam! Tədbir üçün məlumat almaq istəyirəm.'),
 ]
 
@@ -27,14 +27,14 @@ CATS_T = {
         ('Корпоратив', 'Корпоратив', 'Здравствуйте! Хочу узнать о корпоративе.'),
         ('День рождения', 'День рождения', 'Здравствуйте! Хочу узнать о дне рождения.'),
         ('Последний звонок и Party', 'Последний звонок и Party', 'Здравствуйте! Хочу узнать о последнем звонке / party.'),
-        ('Открытие свадьбы', 'Открытие', 'Здравствуйте! Хочу узнать об открытии свадьбы.'),
+        ('Открытия', 'Открытие', 'Здравствуйте! Хочу узнать об открытии.'),
         ('Другие выступления', 'Другое', 'Здравствуйте! Хочу узнать о мероприятии.')],
  'en': [('Weddings & engagements', 'Weddings', 'Hello! I would like to know more about a wedding.'),
         ('Instrumental Band', 'Instrumental Band', 'Hello! I would like to know more about the instrumental band.'),
         ('Corporate', 'Corporate', 'Hello! I would like to know more about a corporate event.'),
         ('Birthday', 'Birthday', 'Hello! I would like to know more about a birthday party.'),
         ('Last Bell & Party', 'Last Bell & Party', 'Hello! I would like to know more about a last bell / party.'),
-        ('Wedding opening', 'Opening', 'Hello! I would like to know more about a wedding opening.'),
+        ('Openings', 'Opening', 'Hello! I would like to know more about an opening event.'),
         ('Other performances', 'Other', 'Hello! I would like to know more about an event.')],
 }
 TX = {

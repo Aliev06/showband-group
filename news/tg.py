@@ -228,12 +228,12 @@ def vn_add(e):
     seg = {'toy': 'toy', 'acilis': 'acilis', 'band': 'instrumental-band', 'korp': 'korporativ', 'adgunu': 'ad-gunu', 'party': 'party', 'diger': 'diger'}[cat]
     txt = (f'✅ <b>Sayta əlavə olundu:</b> {html.escape(r["n"][0])}\n📂 {lab} · RU: {html.escape(r["n"][1])}\n'
            + ('🎞 Promo bazasına da düşdü — bot ondan Reels hazırlaya bilər.' if r['promo'] else
-              f'⚠️ YouTube-dan yükləmək alınmadı: <code>{html.escape(r["err"])[:200]}</code>\n'
-              'Saytda video YouTube pleyeri ilə açılır, amma promo-ya düşmədi. YT_COOKIES açarını yeniləmək lazımdır.')
+              f'⚠️ Video YouTube-dan yüklənmədi: <code>{html.escape(r["err"])[:200]}</code>\n'
+              'Saytda video YouTube pleyeri ilə açılır, promo-ya hələ düşmədi — «🔁 Yenidən yüklə» basın.')
            + f'\n\n🔗 https://showbandgroup.az/videolar/{seg}/ (1–2 dəqiqəyə yenilənir)')
     api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'disable_web_page_preview': True, 'text': txt,
-                        'reply_markup': {'inline_keyboard': [[{'text': '🗑 Saytdan sil', 'callback_data': f'vd:{r["k"]}'},
-                                                              {'text': '🎬 Yeni video', 'callback_data': 'vn:0'}]]}})
+                        'reply_markup': {'inline_keyboard': ([] if r['promo'] else [[{'text': '🔁 Yenidən yüklə (promo üçün)', 'callback_data': f'vr:{r["k"]}'}]])
+                                         + [[{'text': '🗑 Saytdan sil', 'callback_data': f'vd:{r["k"]}'}, {'text': '🎬 Yeni video', 'callback_data': 'vn:0'}]]}})
 
 
 def on_reply(e):
@@ -377,6 +377,13 @@ def poll():
     if d0.startswith('vn:'): vn_start(e['chat_id']); return
     if d0.startswith('vc:'): vn_add(e); return
     if d0.startswith('vx:'): drop(e['chat_id'], e['message_id']); return
+    if d0.startswith('vr:'):
+        import vadd
+        drop(e['chat_id'], e['message_id']); say('⏳ Video yenidən yüklənir… ~2 dəqiqə')
+        ok, err = vadd.retry(d0[3:])
+        if ok: say('✅ Video yükləndi — saytda önizləmə yeniləndi və promo bazasına düşdü.'); return
+        api('sendMessage', {'chat_id': e['chat_id'], 'parse_mode': 'HTML', 'text': f'⚠️ Yenə alınmadı: <code>{html.escape(err)[:200]}</code>',
+                            'reply_markup': {'inline_keyboard': [[{'text': '🔁 Yenidən yüklə', 'callback_data': d0}]]}}); return
     if d0.startswith('vd:'):
         import vadd
         drop(e['chat_id'], e['message_id'])
