@@ -103,5 +103,16 @@ def check():
          '\n\nAvtomatik TikTok hələ <b>söndürülüb</b>. Düzgün profilin adını GitHub secret <code>UPLOADPOST_USER</code> kimi yazın.'))
 
 
-if __name__ == '__main__':   # python3 news/tiktok.py check
-    check()
+def dump():
+    """Log-a: profillər və qoşulu hesablar (açarsız)."""
+    code, j = _req('/uploadposts/users'); print('users', code)
+    for p in j.get('profiles', []):
+        print('PROFILE', p.get('username'), {k: ((v or {}).get('handle') or (v or {}).get('display_name') or (v or {}).get('username')) if isinstance(v, dict) else v
+                                       for k, v in (p.get('social_accounts') or {}).items()})
+    for path in ('/uploadposts/me', '/uploadposts/limits'):
+        c2, j2 = _req(path); print(path, c2, json.dumps(j2, ensure_ascii=False)[:600])
+
+
+if __name__ == '__main__':   # python3 news/tiktok.py check | dump
+    import sys
+    dump() if sys.argv[1:] == ['dump'] else check()

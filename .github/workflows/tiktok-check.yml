@@ -1,5 +1,8 @@
 name: TikTok yoxla
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['news/tiktok.trigger']
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -10,4 +13,4 @@ jobs:
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
     steps:
       - uses: actions/checkout@v4
-      - run: cd news && python3 tiktok.py check
+      - run: cd news && python3 tiktok.py dump
