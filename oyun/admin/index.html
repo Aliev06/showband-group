@@ -223,7 +223,7 @@ function renderBase(){
   $('#bcnt').textContent=LEADS.length?'· '+LEADS.length:'';
   $('#bn').textContent=LEADS.length;$('#bs').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Sayt'))).length;$('#bg').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Oyun'))).length;
   const L=bfilt();
-  $('#blist').innerHTML=L.length?L.map(l=>`<div style="flex-wrap:wrap"><span style="flex:1 1 180px">${esc(l.name||'—')}${l.field?' <small>· '+esc(l.field)+'</small>':''}<br><a href="tel:+${esc(l.phone)}" style="color:inherit">${fph2(l.phone)}</a></span><small style="flex:1 1 200px;white-space:normal">${esc((l.srcs||[]).join(' · '))}${l.extra&&l.extra.type?' · '+esc(l.extra.type):''}${l.extra&&l.extra.date?' · tarix '+esc(l.extra.date):''}${l.extra&&l.extra.note?'<br>📝 '+esc(l.extra.note):''}<br>${fdt(l.last)} · <a href="https://wa.me/${esc(l.phone)}" target="_blank" rel="noopener" style="color:#25d366">WhatsApp</a></small></div>`).join(''):'<p class="muted">'+(LEADS.length?'Tapılmadı':'Hələ kontakt yoxdur')+'</p>';
+  $('#blist').innerHTML=L.length?L.map(l=>`<div style="flex-wrap:wrap"><span style="flex:1 1 180px">${esc(l.name||'—')}${l.field?' <small>· '+esc(l.field)+'</small>':''}<br><a href="tel:+${esc(l.phone)}" style="color:inherit">${fph2(l.phone)}</a></span><small style="flex:1 1 200px;white-space:normal">${esc((l.srcs||[]).join(' · '))}${l.extra&&l.extra.type?' · '+esc(l.extra.type):''}${l.extra&&l.extra.date?' · tarix '+esc(l.extra.date):''}${l.extra&&l.extra.note?'<br>📝 '+esc(l.extra.note):''}<br>${fdt(l.last)} · <a class="wrow" data-ph="${esc(l.phone)}" href="https://api.whatsapp.com/send/?phone=${esc(String(l.phone).replace(/\D/g,''))}&type=phone_number&app_absent=0" target="_blank" rel="noopener" style="color:#25d366">WhatsApp</a></small></div>`).join(''):'<p class="muted">'+(LEADS.length?'Tapılmadı':'Hələ kontakt yoxdur')+'</p>';
   $('#oon').checked=!!OFFER.on;
   if(!TXI){TX=JSON.parse(JSON.stringify(OFFER.tx||{}));for(const l of ['az','ru','en']){TX[l]=TX[l]||{};for(const k of ['t','s','b'])if(!TX[l][k])TX[l][k]=ODEF[l][k].replace('{p}',OFFER.pct||10)}TXI=true;oshow()}
 }
@@ -251,6 +251,9 @@ function wshow(){if(!WQ||WQ.i>=WQ.list.length){$('#wstep').hidden=true;$('#wstar
   $('#wwho').textContent=(l.name||'—')+' · '+fph2(l.phone);$('#wopen').href='https://api.whatsapp.com/send/?phone='+String(l.phone).replace(/\D/g,'')+'&text='+encodeURIComponent(WQ.text)+'&type=phone_number&app_absent=0'}
 $('#wstart').onclick=()=>{const t=$('#wtext').value.trim();if(!t){$('#bmsg').textContent='⚠️ Əvvəlcə mətni yazın';return}const L=bfilt();if(!L.length){$('#bmsg').textContent='Siyahı boşdur';return}
   WQ={text:t,list:L.map(l=>({phone:l.phone,name:l.name||''})),i:0,sent:0};wsave();wshow()};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.wrow');if(!a)return;const t=$('#wtext').value.trim();
+  a.href='https://api.whatsapp.com/send/?phone='+String(a.dataset.ph).replace(/\D/g,'')+(t?'&text='+encodeURIComponent(t):'')+'&type=phone_number&app_absent=0';
+  if(t)try{navigator.clipboard.writeText(t).then(()=>{$('#bmsg').textContent='📋 Mətn kopyalandı — çat boş açılsa, yapışdırın (⌘V)'}).catch(()=>{})}catch(e){}},true);
 $('#wopen').addEventListener('click',()=>{if(!WQ)return;WQ.opened=WQ.i;try{navigator.clipboard.writeText(WQ.text).then(()=>{$('#bmsg').textContent='📋 Mətn kopyalandı — çat boş açılsa, sadəcə yapışdırın (⌘V) və göndərin'}).catch(()=>{})}catch(e){}});
 $('#wnext').onclick=()=>{if(!WQ)return;if(WQ.opened===WQ.i)WQ.sent++;WQ.i++;wsave();wshow()};
 $('#wskip').onclick=()=>{if(!WQ)return;WQ.i++;wsave();wshow()};
