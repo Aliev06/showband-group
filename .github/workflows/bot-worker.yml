@@ -15,16 +15,16 @@ jobs:
     env:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      API: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/workers/scripts/showband-bot
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 30}
       - name: Cloudflare-dəki kod repo ilə eynidir?
         if: github.event_name == 'push' || !inputs.force
         run: |
-          code=$(curl -s -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2" -o live.js -w '%{http_code}')
+          ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
+          code=$(curl -s -H "Authorization: Bearer $TK" "$API/content/v2" -o live.js -w '%{http_code}')
           if [ "$code" != 200 ]; then echo "kod alınmadı: HTTP $code"; head -c 400 live.js; echo
-            curl -s -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACC/workers/scripts" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("scripts:", [x["id"] for x in r.get("result") or []], r.get("errors"))'
+            curl -s -H "Authorization: Bearer $TK" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("scripts:", [x["id"] for x in r.get("result") or []], r.get("errors"))'
             exit 1; fi
           ok=0
           for c in $(git log -8 --format=%H -- cloudflare/worker.js); do
@@ -34,13 +34,14 @@ jobs:
           if [ $ok = 0 ]; then echo "⚠️ Cloudflare-dəki kod repo-da yoxdur (panelde dəyişib?) — yükləmirəm. Fərq:"; diff -bB cloudflare/worker.js live.js | head -60; exit 1; fi
       - name: Yüklə (sirrlər, DB və cron-lar saxlanılır)
         run: |
-          CD=$(curl -sf -H "Authorization: Bearer $CF_TOKEN" "$API/settings" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"].get("compatibility_date") or "2024-09-01")')
+          ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
+          CD=$(curl -sf -H "Authorization: Bearer $TK" "$API/settings" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"].get("compatibility_date") or "2024-09-01")')
           META=$(printf '{"main_module":"worker.js","compatibility_date":"%s","keep_bindings":["secret_text","plain_text","d1","kv_namespace","r2_bucket","durable_object_namespace"]}' "$CD")
-          R=$(curl -s -X PUT -H "Authorization: Bearer $CF_TOKEN" "$API" \
+          R=$(curl -s -X PUT -H "Authorization: Bearer $TK" "$API" \
               -F "metadata=$META;type=application/json" -F "worker.js=@cloudflare/worker.js;type=application/javascript+module")
           echo "$R" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("success:", r.get("success"), r.get("errors")); sys.exit(0 if r.get("success") else 1)'
-          curl -sf -H "Authorization: Bearer $CF_TOKEN" "$API/settings" | python3 -c 'import json,sys; print("bindings:", [b["name"]+":"+b["type"] for b in json.load(sys.stdin)["result"]["bindings"]])'
-          curl -sf -H "Authorization: Bearer $CF_TOKEN" "$API/schedules" | python3 -c 'import json,sys; print("cron:", [s["cron"] for s in json.load(sys.stdin)["result"]["schedules"]])'
+          curl -sf -H "Authorization: Bearer $TK" "$API/settings" | python3 -c 'import json,sys; print("bindings:", [b["name"]+":"+b["type"] for b in json.load(sys.stdin)["result"]["bindings"]])'
+          curl -sf -H "Authorization: Bearer $TK" "$API/schedules" | python3 -c 'import json,sys; print("cron:", [s["cron"] for s in json.load(sys.stdin)["result"]["schedules"]])'
       - uses: actions/setup-python@v5
         if: contains(github.event.head_commit.message, '[panel]')
         with: {python-version: '3.12'}
