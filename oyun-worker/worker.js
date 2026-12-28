@@ -369,7 +369,12 @@ export class Room {
     if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer() });
     if (m.t === 'offerSet') {
       const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
-      await this.ctx.storage.put('offer', { on: !!m.on, pct });
+      const tx = {};
+      for (const l of ['az', 'ru', 'en']) {
+        const x = (m.tx && m.tx[l]) || {};
+        tx[l] = { t: clean(x.t).slice(0, 90), s: clean(x.s).slice(0, 240), b: clean(x.b).slice(0, 30) };
+      }
+      await this.ctx.storage.put('offer', { on: !!m.on, pct, tx });
       return this.pushLeads();
     }
     if (m.t === 'leadDel') { const ph = phoneOf(m.phone); if (ph) await this.ctx.storage.delete('lead:' + ph); return this.pushLeads(); }

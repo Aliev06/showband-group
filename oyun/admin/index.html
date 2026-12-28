@@ -142,10 +142,15 @@ textarea{resize:vertical;min-height:60px;font:600 15px var(--s)}
         <div class="lst" id="blist" style="max-height:520px"><p class="muted">Hələ kontakt yoxdur</p></div>
       </div>
       <div class="card"><h2>Saytda endirim pəncərəsi</h2>
-        <p class="muted" style="margin:0">Sayta girənə bir dəfə göstərilir: «2027 bronu üçün −X% — WhatsApp nömrənizi yazın». Yazılan nömrələr bura düşür.</p>
-        <div class="row" style="align-items:center"><label style="display:flex;gap:10px;align-items:center;flex:1 1 200px"><input type="checkbox" id="oon" style="width:22px;height:22px"> Pəncərə açıqdır</label>
-          <label style="display:flex;gap:8px;align-items:center;flex:0 0 auto">Endirim <input type="text" id="opct" inputmode="numeric" maxlength="2" style="width:64px;text-align:center"> %</label></div>
+        <p class="muted" style="margin:0">Sayta girənə bir dəfə göstərilir. Mətni özünüz yazın — endirim, bayram təbriki, xüsusi təklif. Yazılan nömrələr bura düşür.</p>
+        <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="oon" style="width:22px;height:22px"> Pəncərə açıqdır</label>
+        <div id="olang" style="display:flex;gap:8px"><button class="btn gh" data-l="az" style="flex:1;width:auto">AZ</button><button class="btn gh" data-l="ru" style="flex:1;width:auto">RU</button><button class="btn gh" data-l="en" style="flex:1;width:auto">EN</button></div>
+        <label class="muted" style="font-size:13px">Başlıq<input type="text" id="ot" maxlength="90" placeholder="məs. 2027 bronu üçün −10% endirim"></label>
+        <label class="muted" style="font-size:13px">Mətn<textarea id="os" maxlength="240" rows="3" placeholder="məs. WhatsApp nömrənizi yazın — təklifi göndərək." style="width:100%;resize:vertical"></textarea></label>
+        <label class="muted" style="font-size:13px">Düymə<input type="text" id="ob" maxlength="30" placeholder="Göndər"></label>
+        <p class="muted" style="margin:0;font-size:12px">Hər dil üçün ayrıca yazın (AZ / RU / EN) — sayt hansı dildədirsə, o mətn çıxır. Boş qalan dildə standart mətn göstərilir.</p>
         <button class="btn" id="osave">Yadda saxla</button>
+        <p class="muted" id="omsg" style="margin:0;font-size:13px"></p>
       </div>
     </section>
 
@@ -198,8 +203,16 @@ function renderBase(){
   $('#bn').textContent=LEADS.length;$('#bs').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Sayt'))).length;$('#bg').textContent=LEADS.filter(l=>(l.srcs||[]).some(s=>s.startsWith('Oyun'))).length;
   const L=bfilt();
   $('#blist').innerHTML=L.length?L.map(l=>`<div style="flex-wrap:wrap"><span style="flex:1 1 180px">${esc(l.name||'—')}${l.field?' <small>· '+esc(l.field)+'</small>':''}<br><a href="tel:+${esc(l.phone)}" style="color:inherit">${fph2(l.phone)}</a></span><small style="flex:1 1 200px;white-space:normal">${esc((l.srcs||[]).join(' · '))}${l.extra&&l.extra.date?' · tarix '+esc(l.extra.date):''}<br>${fdt(l.last)}</small></div>`).join(''):'<p class="muted">'+(LEADS.length?'Tapılmadı':'Hələ kontakt yoxdur')+'</p>';
-  if(document.activeElement!==$('#opct'))$('#opct').value=OFFER.pct||10;$('#oon').checked=!!OFFER.on;
+  $('#oon').checked=!!OFFER.on;
+  if(!TXI){TX=JSON.parse(JSON.stringify(OFFER.tx||{}));for(const l of ['az','ru','en']){TX[l]=TX[l]||{};for(const k of ['t','s','b'])if(!TX[l][k])TX[l][k]=ODEF[l][k].replace('{p}',OFFER.pct||10)}TXI=true;oshow()}
 }
+const ODEF={az:{t:'2027 bronu üçün −{p}% endirim',s:'WhatsApp nömrənizi yazın — təklifi və boş tarixləri göndərək.',b:'Göndər'},
+  ru:{t:'Скидка −{p}% на бронь 2027',s:'Оставьте номер WhatsApp — пришлём предложение и свободные даты.',b:'Отправить'},
+  en:{t:'−{p}% off 2027 bookings',s:'Leave your WhatsApp number — we will send the offer and free dates.',b:'Send'}};
+let TX={},TXI=false,OL='az';
+function oshow(){document.querySelectorAll('#olang .btn').forEach(b=>b.classList.toggle('gh',b.dataset.l!==OL));$('#ot').value=TX[OL].t;$('#os').value=TX[OL].s;$('#ob').value=TX[OL].b}
+function okeep(){TX[OL]={t:$('#ot').value.trim(),s:$('#os').value.trim(),b:$('#ob').value.trim()}}
+document.querySelectorAll('#olang .btn').forEach(b=>b.onclick=()=>{okeep();OL=b.dataset.l;oshow()});
 $('#bopen').onclick=()=>{BASE=true;net.send({t:'leads'});if(A)render();scrollTo(0,0)};
 $('#bclose').onclick=()=>{BASE=false;if(A)render()};
 $('#bq').oninput=renderBase;
@@ -208,7 +221,7 @@ $('#bcsv').onclick=()=>{const L=bfilt(),q=v=>'"'+String(v??'').replace(/"/g,'""'
   const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='showband_baza_'+new Date().toISOString().slice(0,10)+'.csv';a.click();$('#bmsg').textContent='Fayl yükləndi: '+L.length+' kontakt'};
 $('#bcopy').onclick=()=>{const t=bfilt().map(l=>'+'+l.phone).join('\n');navigator.clipboard.writeText(t).then(()=>{$('#bmsg').textContent=bfilt().length+' nömrə kopyalandı — WhatsApp Business-də yayım siyahısına yapışdırın'},()=>{$('#bmsg').textContent='Kopyalamaq alınmadı'})};
-$('#osave').onclick=()=>{net.send({t:'offerSet',on:$('#oon').checked,pct:$('#opct').value});$('#bmsg').textContent='Saxlanıldı';};
+$('#osave').onclick=()=>{okeep();net.send({t:'offerSet',on:$('#oon').checked,pct:OFFER.pct||10,tx:TX});$('#omsg').textContent='✅ Saxlanıldı — saytda dərhal yenilənir';};
 
 $('#login').onsubmit=e=>{e.preventDefault();pin=$('#pin').value.trim();if(!pin){$('#perr').textContent='PIN yaz';return}
   $('#perr').textContent=net.open?'Yoxlanılır…':'Serverə qoşulur…';net.send({t:'auth',pin});
