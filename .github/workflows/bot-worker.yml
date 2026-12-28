@@ -22,7 +22,10 @@ jobs:
       - name: Cloudflare-dəki kod repo ilə eynidir?
         if: github.event_name == 'push' || !inputs.force
         run: |
-          curl -sf -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2" -o live.js || { echo "kod alınmadı"; exit 1; }
+          code=$(curl -s -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2" -o live.js -w '%{http_code}')
+          if [ "$code" != 200 ]; then echo "kod alınmadı: HTTP $code"; head -c 400 live.js; echo
+            curl -s -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACC/workers/scripts" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("scripts:", [x["id"] for x in r.get("result") or []], r.get("errors"))'
+            exit 1; fi
           ok=0
           for c in $(git log -8 --format=%H -- cloudflare/worker.js); do
             git show $c:cloudflare/worker.js > v.js
