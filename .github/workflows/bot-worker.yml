@@ -17,7 +17,7 @@ jobs:
       CF_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 30}
+        with: {fetch-depth: 0}
       - name: Cloudflare-dəki kod repo ilə eynidir?
         if: github.event_name == 'push' || !inputs.force
         run: |
@@ -26,8 +26,15 @@ jobs:
           if [ "$code" != 200 ]; then echo "kod alınmadı: HTTP $code"; head -c 400 live.js; echo
             curl -s -H "Authorization: Bearer $TK" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("scripts:", [x["id"] for x in r.get("result") or []], r.get("errors"))'
             exit 1; fi
+          # cavab multipart ola bilər — yalnız worker.js hissəsini götür
+          python3 - <<'PY'
+          s = open('live.js', encoding='utf-8', errors='replace').read()
+          if s.startswith('--'):
+              b = s.split('\n', 1)[0].strip(); part = s.split(b)[1]; s = part.split('\r\n\r\n', 1)[-1] if '\r\n\r\n' in part else part.split('\n\n', 1)[-1]
+          open('live.js', 'w', encoding='utf-8').write(s)
+          PY
           ok=0
-          for c in $(git log -8 --format=%H -- cloudflare/worker.js); do
+          for c in $(git log --format=%H -- cloudflare/worker.js); do
             git show $c:cloudflare/worker.js > v.js
             if diff -qbB <(tr -d '\r' < live.js) <(tr -d '\r' < v.js) >/dev/null; then echo "✓ Cloudflare-dəki kod repo-dakı ${c:0:7} ilə eynidir"; ok=1; break; fi
           done
