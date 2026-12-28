@@ -307,7 +307,7 @@ def auto_mode():
 
 
 # Klaviatura düymələri (yazı sətrinin üstündə, həmişə görünür). Worker mətni gt:* kimi göndərir.
-PANEL = {'keyboard': [[{'text': '⭐ Promo video'}, {'text': '📰 Xəbər'}], [{'text': '📋 Saytdakı xəbərlər'}]],
+PANEL = {'keyboard': [[{'text': '⭐ Promo video'}, {'text': '📰 Xəbər'}], [{'text': '🎬 Yeni video'}, {'text': '📋 Saytdakı xəbərlər'}]],
          'resize_keyboard': True, 'is_persistent': True}
 
 
@@ -319,12 +319,7 @@ def panel():
         '🎛 <b>Showband bot — idarə paneli</b>\n\n'
         'Avtomatik: <b>10:00</b> — ⭐ Showband promo · <b>17:00</b> — 📰 xəbər (bir gün hype, bir gün tədbir)\n\n'
         'Düymələr aşağıda, yazı sətrinin üstündədir:\n⭐ <b>Promo video</b> — Showband haqqında Reels\n📰 <b>Xəbər</b> — yeni xəbər + Reels\n'
-        '📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək'})
-    m = api('sendMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML',
-                            'text': '🎬 <b>Yeni video</b> — YouTube Shorts linkini göndərin, video sayta və promo bazasına özü düşür.',
-                            'reply_markup': {'inline_keyboard': [[{'text': '🎬 Yeni video əlavə et', 'callback_data': 'vn:0'}]]}})
-    try: api('pinChatMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'message_id': m['message_id'], 'disable_notification': True})
-    except Exception as x: print('  ! pin:', x)
+        '🎬 <b>Yeni video</b> — YouTube Shorts linki → sayt və promo\n📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək'})
 
 
 def get_promo(**kw):
