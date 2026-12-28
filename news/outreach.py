@@ -347,6 +347,11 @@ def on_reply(e):
 if __name__ == '__main__':
     a = sys.argv[1:] or ['daily']
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
+    elif a[0] == 'repost':   # gözləyən kartları yenidən göndər (məs. yeni qrupa)
+        tg().topic('mail'); st = load()
+        for cid, c in st['cos'].items():
+            if c['status'] == 'draft': post_card(st, cid)
+        save(st)
     elif a[0] == 'find':
         q = [x for x in QUERIES if x[0] == (a[1] if len(a) > 1 else 'Dubai')][0]
         for co in companies(q[0], q[1], q[3], lang=q[2]):
