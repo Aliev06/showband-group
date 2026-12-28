@@ -76,7 +76,7 @@ def kb(slug):
     return json.dumps({'inline_keyboard': [
         [{'text': '✅ Paylaş', 'callback_data': f'ok:{h}'}, {'text': '❌ Ləğv et', 'callback_data': f'no:{h}'}],
         [{'text': '✍️ Yenidən yaz', 'callback_data': f'rw:{h}'}, {'text': '✏️ Başlığı dəyiş', 'callback_data': f'tt:{h}'}],
-        [{'text': '🖼 Şəkilsiz', 'callback_data': f'ph:{h}'}, {'text': '🔄 Başqa xəbər', 'callback_data': f'nx:{h}'}]]})
+        [{'text': '🖼 Şəkilsiz', 'callback_data': f'ph:{h}'}, {'text': '🔄 Başqa xəbər', 'callback_data': f'nx:{h}'}], [{'text': '🎬 Yeni video (sayta)', 'callback_data': 'vn:0'}]]})
 
 
 def sid(slug):
@@ -96,7 +96,7 @@ def send(path):
     mk = kb(d['slug']) if d.get('mode') != 'promo' else json.dumps({'inline_keyboard': [
         [{'text': '✅ Paylaş', 'callback_data': f'ok:{sid(d["slug"])}'}, {'text': '❌ Ləğv et', 'callback_data': f'no:{sid(d["slug"])}'}],
         [{'text': '✏️ Başlığı dəyiş', 'callback_data': f'tt:{sid(d["slug"])}'}, {'text': '📝 Mətni dəyiş', 'callback_data': f'tx:{sid(d["slug"])}'}],
-        [{'text': '🎬 Başqa video', 'callback_data': f'pv:{sid(d["slug"])}'}, {'text': '🔄 Başqa növ', 'callback_data': f'nx:{sid(d["slug"])}'}]]})
+        [{'text': '🎬 Başqa video', 'callback_data': f'pv:{sid(d["slug"])}'}, {'text': '🔄 Başqa növ', 'callback_data': f'nx:{sid(d["slug"])}'}], [{'text': '🎬 Yeni video (sayta)', 'callback_data': 'vn:0'}]]})
     data = {'chat_id': env('TELEGRAM_CHAT_ID'), 'caption': caption(d), 'parse_mode': 'HTML', 'reply_markup': mk,
             'supports_streaming': 'true'}
     try:
@@ -180,8 +180,66 @@ def resend(path, old):
     send(path)
 
 
+# ---------- 🎬 Yeni video: YouTube Shorts linki → sayt + promo (news/vadd.py) ----------
+VREQ = os.path.join(HERE, 'vreq.json')
+
+
+def vload():
+    try: return json.load(open(VREQ, encoding='utf-8'))
+    except Exception: return {'prompts': [], 'pending': {}}
+
+
+def vsave(st): json.dump(st, open(VREQ, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
+def vn_start(chat, note=''):
+    m = api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML',
+                            'text': (note + '\n\n' if note else '') + '🎬 <b>Yeni video</b>\nYouTube Shorts linkini <b>bu mesaja cavab (reply)</b> olaraq göndərin:',
+                            'reply_markup': {'force_reply': True, 'input_field_placeholder': 'https://youtube.com/shorts/…'}})
+    st = vload(); st['prompts'] = (st['prompts'] + [m['message_id']])[-20:]; vsave(st)
+
+
+def vn_link(e, st):
+    import vadd
+    chat = env('TELEGRAM_CHAT_ID')
+    st['prompts'] = [x for x in st['prompts'] if x != e['reply_to']]; vsave(st)
+    drop(chat, e['reply_to'])
+    yid = vadd.yt_id(e['text'])
+    if not yid: vn_start(chat, '⚠️ Link tanınmadı.'); return
+    if vadd.exists(yid): say('ℹ️ Bu video artıq saytdadır.'); return
+    title = vadd.oembed(yid)
+    st['pending'][yid] = {'title': title}; vsave(st)
+    cats = [{'text': t, 'callback_data': f'vc:{yid}:{c}'} for c, t in vadd.CATS]
+    rows = [cats[i:i + 2] for i in range(0, len(cats), 2)] + [[{'text': '✖️ Ləğv et', 'callback_data': f'vx:{yid}'}]]
+    api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'reply_markup': {'inline_keyboard': rows},
+                        'text': f'🎬 <b>{html.escape(title or "YouTube video")}</b>\nKateqoriyanı seçin:'})
+
+
+def vn_add(e):
+    import vadd
+    _, yid, cat = e['data'].split(':', 2)
+    chat = e['chat_id']; drop(chat, e['message_id'])
+    st = vload(); title = (st['pending'].pop(yid, None) or {}).get('title', ''); vsave(st)
+    if vadd.exists(yid): say('ℹ️ Bu video artıq saytdadır.'); return
+    say('⏳ Video hazırlanır və sayta əlavə olunur… ~2–3 dəqiqə')
+    try: r = vadd.add(yid, cat, title)
+    except Exception as x: say(f'⚠️ Video əlavə olunmadı: {html.escape(str(x))[:300]}'); print(x); return
+    lab = dict(vadd.CATS)[cat]
+    seg = {'toy': 'toy', 'acilis': 'acilis', 'band': 'instrumental-band', 'korp': 'korporativ', 'adgunu': 'ad-gunu', 'party': 'party', 'diger': 'diger'}[cat]
+    txt = (f'✅ <b>Sayta əlavə olundu:</b> {html.escape(r["n"][0])}\n📂 {lab} · RU: {html.escape(r["n"][1])}\n'
+           + ('🎞 Promo bazasına da düşdü — bot ondan Reels hazırlaya bilər.' if r['promo'] else
+              f'⚠️ YouTube-dan yükləmək alınmadı: <code>{html.escape(r["err"])[:200]}</code>\n'
+              'Saytda video YouTube pleyeri ilə açılır, amma promo-ya düşmədi. YT_COOKIES açarını yeniləmək lazımdır.')
+           + f'\n\n🔗 https://showbandgroup.az/videolar/{seg}/ (1–2 dəqiqəyə yenilənir)')
+    api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'disable_web_page_preview': True, 'text': txt,
+                        'reply_markup': {'inline_keyboard': [[{'text': '🗑 Saytdan sil', 'callback_data': f'vd:{r["k"]}'},
+                                                              {'text': '🎬 Yeni video', 'callback_data': 'vn:0'}]]}})
+
+
 def on_reply(e):
     """✏️ Başlığı dəyiş → istifadəçi bota cavab olaraq yeni başlıq yazır."""
+    st = vload()
+    if e.get('reply_to') in st['prompts']: vn_link(e, st); return
     dd = os.path.join(HERE, 'drafts')
     for f in os.listdir(dd) if os.path.isdir(dd) else []:
         p = os.path.join(dd, f)
@@ -262,6 +320,11 @@ def panel():
         'Avtomatik: <b>10:00</b> — ⭐ Showband promo · <b>17:00</b> — 📰 xəbər (bir gün hype, bir gün tədbir)\n\n'
         'Düymələr aşağıda, yazı sətrinin üstündədir:\n⭐ <b>Promo video</b> — Showband haqqında Reels\n📰 <b>Xəbər</b> — yeni xəbər + Reels\n'
         '📋 <b>Saytdakı xəbərlər</b> — siyahı və silmək'})
+    m = api('sendMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML',
+                            'text': '🎬 <b>Yeni video</b> — YouTube Shorts linkini göndərin, video sayta və promo bazasına özü düşür.',
+                            'reply_markup': {'inline_keyboard': [[{'text': '🎬 Yeni video əlavə et', 'callback_data': 'vn:0'}]]}})
+    try: api('pinChatMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'message_id': m['message_id'], 'disable_notification': True})
+    except Exception as x: print('  ! pin:', x)
 
 
 def get_promo(**kw):
@@ -275,7 +338,7 @@ def get_promo(**kw):
 def list_news():
     posts = json.load(open(os.path.join(HERE, 'posts.json'), encoding='utf-8'))[:10]
     if not posts: say('Saytda hələ xəbər yoxdur.'); return
-    rows = [[{'text': '🗑 ' + (p['title'][:55] + ('…' if len(p['title']) > 55 else '')), 'callback_data': f'dl:{sid(p["slug"])}'}] for p in posts]
+    rows = [[{'text': '🗑 ' + (p['title'][:55] + ('…' if len(p['title']) > 55 else '')), 'callback_data': f'dl:{sid(p["slug"])}'}] for p in posts] + [[{'text': '🎬 Yeni video (sayta)', 'callback_data': 'vn:0'}]]
     api('sendMessage', {'chat_id': env('TELEGRAM_CHAT_ID'), 'text': '📰 <b>Saytdakı son xəbərlər</b>\nSilmək üçün xəbərə basın:',
                         'parse_mode': 'HTML', 'reply_markup': {'inline_keyboard': rows}})
 
@@ -315,6 +378,14 @@ def poll():
         if g == 'n': get_news(auto_mode()); return             # 📰 Xəbər (hype / tədbir növbə ilə)
         get_news('event' if g == 'e' else 'hype'); return
     if e.get('kind') == 'cmd': list_news(); return
+    d0 = e.get('data') or ''
+    if d0.startswith('vn:'): vn_start(e['chat_id']); return
+    if d0.startswith('vc:'): vn_add(e); return
+    if d0.startswith('vx:'): drop(e['chat_id'], e['message_id']); return
+    if d0.startswith('vd:'):
+        import vadd
+        drop(e['chat_id'], e['message_id'])
+        say('🗑 Video saytdan silindi.' if vadd.remove(d0[3:]) else 'ℹ️ Bu video saytda artıq yoxdur.'); return
     act, key = e['data'].split(':', 1)
     if act in ('dl', 'dy', 'dn'):
         if act != 'dl': drop(e['chat_id'], e['message_id'])  # təsdiq mesajını sil
