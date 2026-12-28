@@ -4,7 +4,7 @@
   python3 news/tg.py poll                      # düymə basışlarını oxuyur: ✅ → publish.py, ❌ → ləğv
 Açarlar (mühit və ya news/.env): TELEGRAM_TOKEN, TELEGRAM_CHAT_ID
 """
-import json, os, sys, uuid, html, urllib.request
+import json, os, sys, uuid, html, urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, 'tg_state.json')
@@ -73,8 +73,11 @@ def api(method, data=None, files=None):
         req = urllib.request.Request(url, data=body, headers={'Content-Type': f'multipart/form-data; boundary={b}'})
     else:
         req = urllib.request.Request(url, data=json.dumps(data or {}).encode(), headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=300 if files else 120) as r:
-        j = json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=300 if files else 120) as r:
+            j = json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'{method}: {e.code} {e.read().decode("utf-8", "ignore")[:300]}') from None
     if not j.get('ok'): raise RuntimeError(j)
     return j['result']
 

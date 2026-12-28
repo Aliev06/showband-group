@@ -1,3 +1,4 @@
+// Telegram: qrup + mövzular
 // Deploy: GitHub Actions → .github/workflows/bot-worker.yml (push-da avtomatik)
 // Showband Group — Telegram düymələri üçün ani webhook (v10).
 // Cron Triggers: '0 6 * * *' → 10:00 hype, '0 13 * * *' → 17:00 tədbir (Bakı vaxtı)
