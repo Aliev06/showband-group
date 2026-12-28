@@ -212,8 +212,11 @@ Signature: Orxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · sh
 {('Extra instruction from Orxan: ' + note) if note else ''}
 Return JSON: {{"subject": "...", "body": "..."}} (body with \\n line breaks)."""
     for _ in range(2):
-        try: j = write._openai('https://api.groq.com/openai/v1/chat/completions', write.secret('GROQ_API_KEY'), 'openai/gpt-oss-120b', p, 0.5)
-        except Exception as e: print('   ! Groq məktub:', str(e)[:120]); j = write.gemini(p, 0.5)
+        j = None
+        for m in ('openai/gpt-oss-120b', 'openai/gpt-oss-20b'):
+            try: j = write._openai('https://api.groq.com/openai/v1/chat/completions', write.secret('GROQ_API_KEY'), m, p, 0.5); break
+            except Exception as e: print('   ! Groq məktub', m, str(e)[:80]); time.sleep(8)
+        if j is None: j = write.gemini(p, 0.5)
         b = j['body'].strip()
         if len(' '.join(b.splitlines()[:-2]).split()) <= 130: break
         p += '\nYour previous draft was too long — make it shorter.'
