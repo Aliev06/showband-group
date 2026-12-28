@@ -75,6 +75,22 @@ def gsearch(prompt):
     raise RuntimeError(last)
 
 
+def groq_search(prompt):
+    """Groq Compound — modelin özü vebdə axtarır (pulsuz limit)."""
+    k = write.secret('GROQ_API_KEY')
+    if not k: raise RuntimeError('GROQ_API_KEY yoxdur')
+    last = ''
+    for m in ('groq/compound', 'groq/compound-mini'):
+        try:
+            body = json.dumps({'model': m, 'temperature': 0.2, 'messages': [{'role': 'user', 'content': prompt.replace('Use Google Search.', 'Search the web.')}]}).encode()
+            req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body,
+                                         headers={'authorization': 'Bearer ' + k, 'content-type': 'application/json', 'user-agent': 'showband-bot'})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return write.parse_json(json.load(r)['choices'][0]['message']['content'])
+        except Exception as e: last = f'{m}: {e}'
+    raise RuntimeError(last)
+
+
 def ddg(q):
     """Ehtiyat: DuckDuckGo HTML nəticələri (sayt linkləri)."""
     req = urllib.request.Request('https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q}), headers={'User-Agent': UA})
@@ -91,11 +107,15 @@ def companies(city, country, seg, n=10):
     p = (f'Use Google Search. Find {n} real, currently operating companies of this type: "{seg}" in {city}, {country}. '
          'Only companies with their own official website (not directories, marketplaces or social networks). '
          'Return ONLY a JSON array: [{"name": "...", "website": "https://..."}]')
-    try: res = gsearch(p)
-    except Exception as e:
-        print('  ! Gemini axtarışı alınmadı, DuckDuckGo:', e)
-        try: res = ddg(f'{seg} {city}')
-        except Exception as e2: print('  ! DDG:', e2); res = []
+    res = []
+    for name, call in (('Groq compound', lambda: groq_search(p)), ('Gemini search', lambda: gsearch(p)),
+                       ('AI bilik', lambda: write.gemini(p.replace('Use Google Search. ', '') + ' Only companies you are confident exist.', 0.2)),
+                       ('DuckDuckGo', lambda: ddg(f'{seg} {city}'))):
+        try:
+            res = call()
+            if isinstance(res, dict): res = next((v for v in res.values() if isinstance(v, list)), [])
+            if res: print(f'  · {name}: {len(res)}'); break
+        except Exception as e: print(f'  ! {name}:', str(e)[:160])
     out = []
     for c in res if isinstance(res, list) else []:
         w = (c.get('website') or '').strip()
