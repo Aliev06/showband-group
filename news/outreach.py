@@ -141,8 +141,8 @@ def ddg(q):
 def companies(city, country, seg, n=10, lang='ru'):
     p = (f'Use Google Search. Find {n} real, currently operating companies of this type: "{seg}" in {city}, {country}. '
          'Only companies with their own official website (not directories, marketplaces or social networks). '
-         'Include the public contact email from their site if you find it. '
-         'Return ONLY a JSON array: [{"name": "...", "website": "https://...", "email": "..."}]')
+         'Include the public contact email and their Instagram / TikTok username if you find them. '
+         'Return ONLY a JSON array: [{"name": "...", "website": "https://...", "email": "...", "instagram": "...", "tiktok": "..."}]')
     for name, call in (('Groq veb-axtarış', lambda: groq_search(p)),
                        ('AI bilik', lambda: write.gemini(p.replace('Use Google Search. ', '') + ' Only companies you are confident exist.', 0.2)),
                        ):
@@ -155,8 +155,9 @@ def companies(city, country, seg, n=10, lang='ru'):
     for c in res if isinstance(res, list) else []:
         w = (c.get('website') or '').strip()
         if w and not any(s in w for s in SKIP_DOMAINS):
+            h = lambda v: (re.search(r'([A-Za-z0-9_.]{2,30})/?$', str(v or '').strip().lstrip('@')) or [None, ''])[1].strip('.')
             out.append({'name': (c.get('name') or dom(w)).strip()[:80], 'website': w if w.startswith('http') else 'https://' + w,
-                        'email': (c.get('email') or '').strip().lower()})
+                        'email': (c.get('email') or '').strip().lower(), 'ig': h(c.get('instagram')), 'tt': h(c.get('tiktok'))})
     return out
 
 
@@ -354,6 +355,7 @@ def add_dm(st, c):
 
 
 dm_today = []
+DM_N = 10   # gündə direkt üçün hədəf
 
 
 def send_one(st, cid):
@@ -390,13 +392,13 @@ def daily(n=15, notify=True):
             em = co.get('email') or ''
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
-            ig, tt = emails_of.ig, emails_of.tt
+            ig, tt = emails_of.ig or co.get('ig', ''), emails_of.tt or co.get('tt', '')
+            if title and (ig or tt):     # direkt hər şirkətə (e-poçtu olana da) — ayrıca kanal
+                add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
+                            'ig': ig, 'tt': tt})
             if not mails:
                 ph = getattr(emails_of, 'wa', [])
                 print('   – e-poçt yoxdur:', d, ph[:1], ig, tt)
-                if title and (ig or tt):
-                    add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
-                                'ig': ig, 'tt': tt})
                 if ph and title:
                     st.setdefault('nomail', []).append({'name': co['name'], 'website': co['website'], 'phones': ph, 'city': city,
                                                         'country': country, 'at': dt.date.today().isoformat()})
@@ -413,6 +415,20 @@ def daily(n=15, notify=True):
             if send_one(st, cid): sent.append(cid); print('   ✉️', d, mails[0])
             save(st)
             time.sleep(20)                                   # göndərişlər arasında fasilə
+    # Direkt üçün əlavə axtarış: gündə ən azı DM_N yeni Instagram/TikTok hesabı olsun
+    extra = 0
+    while len(dm_today) < DM_N and extra < 6:
+        city, country, lang, seg = QUERIES[st.get('qd', 0) % len(QUERIES)]; st['qd'] = st.get('qd', 0) + 1; extra += 1
+        print(f'📸 {seg} · {city}')
+        for co in companies(city, country, seg, lang=lang):
+            if len(dm_today) >= DM_N: break
+            ig, tt = co.get('ig', ''), co.get('tt', '')
+            if not (ig or tt):
+                emails_of(co['website']); ig, tt = emails_of.ig, emails_of.tt
+            if ig or tt:
+                add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
+                            'ig': ig, 'tt': tt})
+        save(st)
     save(st)
     if notify and (sent or wa_today or dm_today):
         total = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
