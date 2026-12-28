@@ -299,6 +299,7 @@ def brevo_send(c):
     k = write.secret('BREVO_API_KEY')
     if not k: raise RuntimeError('BREVO_API_KEY yoxdur')
     body = json.dumps({'sender': SENDER, 'replyTo': SENDER, 'to': [{'email': c['email'], 'name': c['name'][:60]}],
+                       'bcc': [{'email': 'showbandtour@gmail.com'}],   # gizli surət — Gmail-də «Göndərilən məktublar»
                        'subject': c['subject'], 'textContent': c['body'], 'htmlContent': to_html(c['body']),
                        'tags': ['outreach', c['country']]}).encode()
     req = urllib.request.Request('https://api.brevo.com/v3/smtp/email', data=body,
