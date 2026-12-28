@@ -11,6 +11,8 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
     steps:
       - uses: actions/checkout@v4
-      - run: cd news && python3 tiktok.py dump
+      - run: cd news && python3 igcheck.py
