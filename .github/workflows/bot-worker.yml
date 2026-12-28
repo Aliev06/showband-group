@@ -21,7 +21,7 @@ jobs:
       - name: Cloudflare-dəki kod repo ilə eynidir?
         if: github.event_name == 'push' || !inputs.force
         run: |
-          ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
+          TK=$(printf %s "$CF_TOKEN" | tr -d '[:space:]'); ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
           code=$(curl -s -H "Authorization: Bearer $TK" "$API/content/v2" -o live.js -w '%{http_code}')
           if [ "$code" != 200 ]; then echo "kod alınmadı: HTTP $code"; head -c 400 live.js; echo
             curl -s -H "Authorization: Bearer $TK" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("scripts:", [x["id"] for x in r.get("result") or []], r.get("errors"))'
@@ -34,7 +34,7 @@ jobs:
           if [ $ok = 0 ]; then echo "⚠️ Cloudflare-dəki kod repo-da yoxdur (panelde dəyişib?) — yükləmirəm. Fərq:"; diff -bB cloudflare/worker.js live.js | head -60; exit 1; fi
       - name: Yüklə (sirrlər, DB və cron-lar saxlanılır)
         run: |
-          ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
+          TK=$(printf %s "$CF_TOKEN" | tr -d '[:space:]'); ACC=$(printf %s "$CF_ACC" | tr -d '[:space:]'); API="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/showband-bot"
           CD=$(curl -sf -H "Authorization: Bearer $TK" "$API/settings" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"].get("compatibility_date") or "2024-09-01")')
           META=$(printf '{"main_module":"worker.js","compatibility_date":"%s","keep_bindings":["secret_text","plain_text","d1","kv_namespace","r2_bucket","durable_object_namespace"]}' "$CD")
           R=$(curl -s -X PUT -H "Authorization: Bearer $TK" "$API" \
