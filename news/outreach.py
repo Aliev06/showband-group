@@ -18,23 +18,31 @@ STATE = os.path.join(HERE, 'outreach.json')
 SENDER = {'name': 'Showband Group', 'email': 'info@showbandgroup.az'}
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36'
 
-# (şəhər, ölkə, dil, axtarış növləri)
+# (şəhər, ölkə, dil, axtarış növləri). Prioritet: Azərbaycan → Türkiyə → Dubay → Qazaxıstan → Özbəkistan → digər MDB
+AZ = ['toy və tədbir agentliyi', 'tədbir təşkilatı şirkəti', 'şadlıq sarayı', 'restoran banket zalı', 'korporativ tədbir agentliyi',
+      'otel konfrans və banket zalı', 'toy planlayıcısı (wedding planner)', 'event agency']
 RU = ['ивент-агентство', 'свадебное агентство', 'агентство корпоративных мероприятий']
-TR = ['organizasyon şirketi', 'düğün organizasyon firması', 'kurumsal etkinlik ajansı']
-EN = ['event management company', 'wedding planner', 'corporate events agency']
-TARGETS = [
-    ('Москва', 'Россия', 'ru', RU + ['организация азербайджанской свадьбы']), ('Санкт-Петербург', 'Россия', 'ru', RU),
-    ('Казань', 'Россия', 'ru', RU), ('Екатеринбург', 'Россия', 'ru', RU), ('Новосибирск', 'Россия', 'ru', RU),
-    ('Алматы', 'Казахстан', 'ru', RU), ('Астана', 'Казахстан', 'ru', RU), ('Ташкент', 'Узбекистан', 'ru', RU),
-    ('Тбилиси', 'Грузия', 'ru', RU), ('Батуми', 'Грузия', 'ru', RU), ('Бишкек', 'Кыргызстан', 'ru', RU),
-    ('Минск', 'Беларусь', 'ru', RU), ('Ереван', 'Армения', 'ru', []),  # boş — keçilir
-    ('İstanbul', 'Türkiye', 'tr', TR), ('Ankara', 'Türkiye', 'tr', TR), ('İzmir', 'Türkiye', 'tr', TR),
-    ('Antalya', 'Türkiye', 'tr', TR), ('Bursa', 'Türkiye', 'tr', TR),
-    ('Dubai', 'UAE', 'en', EN), ('Abu Dhabi', 'UAE', 'en', EN), ('Doha', 'Qatar', 'en', EN),
-    ('Riyadh', 'Saudi Arabia', 'en', EN), ('Kuwait City', 'Kuwait', 'en', EN), ('Manama', 'Bahrain', 'en', EN),
-    ('Muscat', 'Oman', 'en', EN),
-]
-QUERIES = [(c, k, l, s) for c, k, l, segs in TARGETS for s in segs]
+TR = ['organizasyon şirketi', 'düğün organizasyon firması', 'kurumsal etkinlik ajansı', 'otel düğün ve etkinlik']
+EN = ['event management company', 'wedding planner', 'corporate events agency', 'luxury hotel events and weddings']
+AZ_T = [('Bakı', 'Azərbaycan', 'az', AZ), ('Gəncə', 'Azərbaycan', 'az', AZ[:4]), ('Sumqayıt', 'Azərbaycan', 'az', AZ[:4]),
+        ('Qəbələ', 'Azərbaycan', 'az', AZ[2:6]), ('Şəki', 'Azərbaycan', 'az', AZ[2:6]), ('Lənkəran', 'Azərbaycan', 'az', AZ[:4]),
+        ('Quba', 'Azərbaycan', 'az', AZ[2:6]), ('Şamaxı', 'Azərbaycan', 'az', AZ[2:6]), ('Mingəçevir', 'Azərbaycan', 'az', AZ[:4]),
+        ('Naftalan', 'Azərbaycan', 'az', AZ[5:6]), ('Xırdalan', 'Azərbaycan', 'az', AZ[:3])]
+REST = [('Antalya', 'Türkiye', 'tr', TR), ('Bodrum', 'Türkiye', 'tr', TR), ('İstanbul', 'Türkiye', 'tr', TR), ('İzmir', 'Türkiye', 'tr', TR),
+        ('Ankara', 'Türkiye', 'tr', TR), ('Dubai', 'UAE', 'en', EN), ('Abu Dhabi', 'UAE', 'en', EN[:3]),
+        ('Алматы', 'Казахстан', 'ru', RU), ('Астана', 'Казахстан', 'ru', RU), ('Шымкент', 'Казахстан', 'ru', RU[:2]),
+        ('Ташкент', 'Узбекистан', 'ru', RU), ('Самарканд', 'Узбекистан', 'ru', RU[:2]),
+        ('Fethiye', 'Türkiye', 'tr', TR[1:]), ('Bursa', 'Türkiye', 'tr', TR[:3]), ('Doha', 'Qatar', 'en', EN[:3]),
+        ('Тбилиси', 'Грузия', 'ru', RU), ('Батуми', 'Грузия', 'ru', RU), ('Москва', 'Россия', 'ru', RU + ['организация азербайджанской свадьбы']),
+        ('Санкт-Петербург', 'Россия', 'ru', RU), ('Бишкек', 'Кыргызстан', 'ru', RU), ('Riyadh', 'Saudi Arabia', 'en', EN[:3]),
+        ('Казань', 'Россия', 'ru', RU), ('Екатеринбург', 'Россия', 'ru', RU), ('Новосибирск', 'Россия', 'ru', RU)]
+_az = [(c, k, l, x) for c, k, l, segs in AZ_T for x in segs]
+_rest = [(c, k, l, x) for c, k, l, segs in REST for x in segs]
+QUERIES = []   # hər 2 sorğudan biri Azərbaycan
+for i_ in range(max(len(_az), len(_rest))):
+    if i_ < len(_az): QUERIES.append(_az[i_])
+    if i_ < len(_rest): QUERIES.append(_rest[i_])
+TARGETS = AZ_T + REST
 
 SKIP_DOMAINS = ('facebook.', 'instagram.', 'vk.com', 'youtube.', 'tiktok.', 'linkedin.', 'wikipedia.', 'yandex.', 'google.',
                 '2gis.', 'tripadvisor.', 'yelp.', 'avito.', 'hh.ru', 'zoon.ru', 'profi.ru', 'weddywood', 'bridestory', 'theknot.',
@@ -190,7 +198,7 @@ def emails_of(site):
 
 
 # ---------- məktub ----------
-LANG = {'ru': 'Russian', 'tr': 'Turkish', 'en': 'English'}
+LANG = {'ru': 'Russian', 'tr': 'Turkish', 'en': 'English', 'az': 'Azerbaijani (Latin script)'}
 FACTS = """Showband Group (Baku, Azerbaijan) — a show band led by showman and host Orxan Abbasov.
 What we do: live music (saxophone, violin, vocals, drums, national instruments), DJ, showman/host, instrumental band,
 interactive quiz and lottery game for guests on their phones via QR, own sound and light. Weddings, engagements,
@@ -199,13 +207,21 @@ Website: https://showbandgroup.az  ·  Videos: https://showbandgroup.az/videolar
 
 
 def letter(c, note=''):
+    if c['lang'] == 'az' and c['city'] == 'Bakı':
+        offer = ('partnership in Baku — when their clients need live music, a host or a show, they can recommend us or include us in '
+                 'their package; we are local and work with partners on good terms. Do NOT say we travel abroad.')
+    elif c['lang'] == 'az':
+        offer = (f"partnership — we can come from Baku to {c['city']} with the full team, sound and light; they can include our show "
+                 'in their weddings and events. Do NOT mention travelling abroad.')
+    else:
+        offer = f"partnership — they can include our show in their events in {c['city']}; we come with the full team."
     p = f"""Write a short cold email from Showband Group to the company below, in {LANG[c['lang']]}.
 Company: {c['name']} — {c.get('title') or ''} — {c['website']} — {c['city']}, {c['country']} (type: {c['seg']}).
 About us (use ONLY these facts, invent nothing — no numbers, awards, prices, client names):
 {FACTS}
 Rules: 70–100 words in the body (excluding signature), natural human tone, not salesy, no emojis, no bullet lists.
 Do NOT claim we follow or admire their work, do NOT call us a "cover band", no flattery. One plain sentence about what they do
-(from their type/name). Mention only 3–4 of our services, not the whole list. Perfect grammar and spelling. Offer: partnership — they can include our show in their events in {c['city']}; we come with the full team.
+(from their type/name). Mention only 3–4 of our services, not the whole list. Perfect grammar and spelling. Offer: {offer}
 End with one easy question (e.g. may we send our presentation and 2027 terms?). Put both links in the text.
 Last line: if this is not relevant, they can just reply "no" and we will not write again.
 Signature: Orxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az
