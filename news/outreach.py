@@ -91,6 +91,32 @@ def groq_search(prompt):
     raise RuntimeError(last)
 
 
+def _links(t, pat):
+    out = []
+    for u in re.findall(pat, t):
+        u = html.unescape(urllib.parse.unquote(u))
+        if u.startswith('http') and not any(x in u for x in SKIP_DOMAINS) and dom(u) and dom(u) not in [dom(x['website']) for x in out]:
+            out.append({'name': dom(u), 'website': 'https://' + dom(u)})
+    return out
+
+
+def web(q):
+    """Pulsuz veb-axtarış: Bing → Mojeek → Yandex → DuckDuckGo (hansı cavab versə)."""
+    eng = [('Bing', 'https://www.bing.com/search?setlang=ru&count=30&q=', r'<h2[^>]*><a[^>]+href="(https?://[^"]+)"'),
+           ('Mojeek', 'https://www.mojeek.com/search?q=', r'<a class="ob" href="(https?://[^"]+)"'),
+           ('Yandex', 'https://yandex.com/search/?text=', r'<a[^>]+class="[^"]*(?:OrganicTitle|Link)[^"]*"[^>]+href="(https?://[^"]+)"'),
+           ('DuckDuckGo', 'https://html.duckduckgo.com/html/?q=', r'uddg=([^&"]+)')]
+    for name, base, pat in eng:
+        try:
+            req = urllib.request.Request(base + urllib.parse.quote(q), headers={'User-Agent': UA, 'Accept-Language': 'ru,en;q=0.8'})
+            t = urllib.request.urlopen(req, timeout=20).read().decode('utf-8', 'ignore')
+            r = _links(t, pat)
+            print(f'  · {name}: {len(r)}')
+            if len(r) >= 3: return r
+        except Exception as e: print(f'  ! {name}:', str(e)[:100])
+    return []
+
+
 def ddg(q):
     """Ehtiyat: DuckDuckGo HTML nəticələri (sayt linkləri)."""
     req = urllib.request.Request('https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q}), headers={'User-Agent': UA})
@@ -103,14 +129,15 @@ def ddg(q):
     return out
 
 
-def companies(city, country, seg, n=10):
+def companies(city, country, seg, n=10, lang='ru'):
     p = (f'Use Google Search. Find {n} real, currently operating companies of this type: "{seg}" in {city}, {country}. '
          'Only companies with their own official website (not directories, marketplaces or social networks). '
          'Return ONLY a JSON array: [{"name": "...", "website": "https://..."}]')
-    res = []
+    res = web(f'{seg} {city} официальный сайт контакты' if lang == 'ru' else f'{seg} {city} iletişim' if lang == 'tr' else f'{seg} {city} contact')
+    if res: return res[:12]
     for name, call in (('Groq compound', lambda: groq_search(p)), ('Gemini search', lambda: gsearch(p)),
                        ('AI bilik', lambda: write.gemini(p.replace('Use Google Search. ', '') + ' Only companies you are confident exist.', 0.2)),
-                       ('DuckDuckGo', lambda: ddg(f'{seg} {city}'))):
+                       ):
         try:
             res = call()
             if isinstance(res, dict): res = next((v for v in res.values() if isinstance(v, list)), [])
@@ -237,7 +264,7 @@ def daily(n=12, notify=True):
     while made < n and tries < 8:
         city, country, lang, seg = QUERIES[st['qi'] % len(QUERIES)]; st['qi'] += 1; tries += 1
         print(f'🔎 {seg} · {city}')
-        for co in companies(city, country, seg):
+        for co in companies(city, country, seg, lang=lang):
             if made >= n: break
             d = dom(co['website'])
             if not d or d in seen: continue
@@ -315,6 +342,9 @@ def on_reply(e):
 if __name__ == '__main__':
     a = sys.argv[1:] or ['daily']
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
+    elif a[0] == 'probe':
+        for q in ('ивент-агентство Алматы контакты', 'düğün organizasyon İstanbul iletişim', 'event management company Dubai contact'):
+            print(q, [x['website'] for x in web(q)][:5])
     elif a[0] == 'find':
         q = [x for x in QUERIES if x[0] == (a[1] if len(a) > 1 else 'Dubai')][0]
         for co in companies(q[0], q[1], q[3]):
