@@ -108,7 +108,7 @@ GRAPH = 'https://graph.facebook.com/v21.0'  # Facebook Login for Business tokeni
 # Instagram hesabları: (ad, token env, user id env / sabit id). Token olmayan hesab ötürülür.
 # feed=False — yalnız Reels bölməsi; True — həm də profilin əsas lentinə
 ACCOUNTS = [('showband_group', 'IG_TOKEN', None, False), ('showmanorxan', 'IG_TOKEN_ORXAN', '17841400501425476', False),
-            ('showband_az', 'IG_TOKEN_AZ', 'IG_USER_ID_AZ', True)]
+            ('showband_az', 'IG_TOKEN_AZ', '17841468303779264', True)]
 ACC = {'tok': '', 'uid': '', 'feed': False}
 
 

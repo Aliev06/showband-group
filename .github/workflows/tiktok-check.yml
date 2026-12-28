@@ -15,7 +15,6 @@ jobs:
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_TOKEN_ORXAN: ${{ secrets.IG_TOKEN_ORXAN }}
       IG_TOKEN_AZ: ${{ secrets.IG_TOKEN_AZ }}
-      IG_USER_ID_AZ: ${{ secrets.IG_USER_ID_AZ }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 news/publish.py --ig-check

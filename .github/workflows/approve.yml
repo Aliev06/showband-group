@@ -22,7 +22,6 @@ jobs:
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_TOKEN_ORXAN: ${{ secrets.IG_TOKEN_ORXAN }}
       IG_TOKEN_AZ: ${{ secrets.IG_TOKEN_AZ }}
-      IG_USER_ID_AZ: ${{ secrets.IG_USER_ID_AZ }}
       UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
       YT_COOKIES: ${{ secrets.YT_COOKIES }}
