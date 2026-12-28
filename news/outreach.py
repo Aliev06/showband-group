@@ -503,6 +503,20 @@ def on_reply(e):
 if __name__ == '__main__':
     a = sys.argv[1:] or ['daily']
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
+    elif a[0] == 'copies':   # əvvəl göndərilmiş məktubların surətini Gmail-ə (yalnız showbandtour@gmail.com-a)
+        st = load(); k = write.secret('BREVO_API_KEY'); n = 0
+        for c in st['cos'].values():
+            if c['status'] != 'sent' or c.get('copied'): continue
+            head = f"Kimə: {c['name']} <{c['email']}> · {c['city']}, {c['country']} · göndərilib: {c.get('sent', '')}\n\n"
+            body = json.dumps({'sender': SENDER, 'to': [{'email': 'showbandtour@gmail.com'}],
+                               'subject': f"{c['subject']} → {c['email']}", 'textContent': head + c['body'],
+                               'htmlContent': to_html(head + c['body'])}).encode()
+            req = urllib.request.Request('https://api.brevo.com/v3/smtp/email', data=body,
+                                         headers={'api-key': k, 'content-type': 'application/json', 'accept': 'application/json'})
+            try: urllib.request.urlopen(req, timeout=30).read(); c['copied'] = True; n += 1
+            except Exception as x: print('!', c['email'], x)
+            time.sleep(1)
+        save(st); print('surət:', n)
     elif a[0] == 'backfill':   # əvvəl e-poçtsuz keçilən .az saytlarından Instagram/TikTok yığ
         st = load(); have = {dom(c['website']) for c in st['cos'].values()}
         for d in st['domains']:
