@@ -178,6 +178,7 @@ def fetch(url):
 
 def emails_of(site):
     home = fetch(site)
+    emails_of.wa = []
     if not home: return [], ''
     pages = [home]
     links = re.findall(r'href=["\']([^"\'#]+)["\']', home)
@@ -185,8 +186,11 @@ def emails_of(site):
             if re.search(r'contact|kontakt|контакт|iletisim|iletişim|about|o-nas|о-нас|hakkimizda|bize-ulasin', l, re.I)]
     guess = [urllib.parse.urljoin(site, x) for x in ('/contacts', '/contact', '/kontakty', '/iletisim', '/contact-us')]
     for u in list(dict.fromkeys(cont))[:3] or guess[:3]: pages.append(fetch(u))
-    d = dom(site); found = []
+    d = dom(site); found = []; wa = []
     for t in pages:
+        for n in re.findall(r'(?:wa\.me/|api\.whatsapp\.com/send\?phone=|whatsapp://send\?phone=)\+?(\d{9,15})', t) \
+                + [re.sub(r'\D', '', x) for x in re.findall(r'href=["\']tel:([+\d\s()-]{9,20})', t)]:
+            if 9 <= len(n) <= 15 and n not in wa: wa.append(n)
         t = t.replace('&#64;', '@').replace('[at]', '@').replace('(at)', '@')
         for m in MAIL.findall(t) + re.findall(r'mailto:([^"\'?>\s]+)', t):
             m = urllib.parse.unquote(m).strip('.').lower()
@@ -194,6 +198,7 @@ def emails_of(site):
     rank = lambda m: (0 if m.split('@')[1].removeprefix('www.') == d else 1,
                       next((i for i, p in enumerate(('event', 'info', 'hello', 'contact', 'sales', 'office', 'zakaz', 'order')) if m.startswith(p)), 9))
     title = re.search(r'<title[^>]*>([^<]{2,120})', home, re.I)
+    emails_of.wa = wa[:3]
     return sorted(found, key=rank), html.unescape(title.group(1).strip()) if title else ''
 
 
@@ -206,7 +211,45 @@ corporate events, birthdays, openings. We travel abroad for events.
 Website: https://showbandgroup.az  ·  Videos: https://showbandgroup.az/videolar/  ·  WhatsApp: +994 55 611 87 87"""
 
 
+AZ_LOC = {'Bakı': 'Bakıda', 'Gəncə': 'Gəncədə', 'Sumqayıt': 'Sumqayıtda', 'Qəbələ': 'Qəbələdə', 'Şəki': 'Şəkidə', 'Lənkəran': 'Lənkəranda',
+          'Quba': 'Qubada', 'Şamaxı': 'Şamaxıda', 'Mingəçevir': 'Mingəçevirdə', 'Naftalan': 'Naftalanda', 'Xırdalan': 'Xırdalanda'}
+AZ_KI = {'Bakı': 'Bakıdakı', 'Gəncə': 'Gəncədəki', 'Sumqayıt': 'Sumqayıtdakı', 'Qəbələ': 'Qəbələdəki', 'Şəki': 'Şəkidəki',
+         'Lənkəran': 'Lənkərandakı', 'Quba': 'Qubadakı', 'Şamaxı': 'Şamaxıdakı', 'Mingəçevir': 'Mingəçevirdəki',
+         'Naftalan': 'Naftalandakı', 'Xırdalan': 'Xırdalandakı'}
+AZ_DESC = {'toy və tədbir agentliyi': '{L} toy və tədbirlərin təşkili ilə məşğul olduğunuzu',
+           'tədbir təşkilatı şirkəti': '{L} tədbirlərin təşkili ilə məşğul olduğunuzu',
+           'şadlıq sarayı': '{K} şadlıq sarayınızda toy və məclislər keçirildiyini',
+           'restoran banket zalı': '{K} restoranınızda banket və məclislər keçirildiyini',
+           'korporativ tədbir agentliyi': '{L} korporativ tədbirlər təşkil etdiyinizi',
+           'otel konfrans və banket zalı': '{K} otelinizdə toy, konfrans və banketlər keçirildiyini',
+           'toy planlayıcısı (wedding planner)': '{L} toyların planlaşdırılması ilə məşğul olduğunuzu',
+           'event agency': '{L} tədbirlərin təşkili ilə məşğul olduğunuzu'}
+
+
+def letter_az(c):
+    """Azərbaycan üçün hazır, yoxlanmış mətn (AI-siz — qrammatika səhvi olmasın)."""
+    loc = AZ_LOC.get(c['city'], c['city'] + '-da')
+    desc = AZ_DESC.get(c['seg'], '{L} tədbirlərin təşkili ilə məşğul olduğunuzu').format(L=loc, K=AZ_KI.get(c['city'], loc))
+    if c['city'] == 'Bakı':
+        offer = ('Sizə əməkdaşlıq təklif edirik: müştəriləriniz canlı musiqi, aparıcı və ya şou proqramı axtardıqda bizi tövsiyə edə '
+                 'və ya öz paketinizə daxil edə bilərsiniz. Tərəfdaşlıq şərtlərini birlikdə müzakirə edə bilərik.')
+    else:
+        offer = (f'Sizə əməkdaşlıq təklif edirik: {loc} keçirdiyiniz toy və tədbirlərə tam komanda ilə — səs və işıq avadanlığı ilə '
+                 'birlikdə — Bakıdan gələ bilərik. Tərəfdaşlıq şərtlərini birlikdə müzakirə edə bilərik.')
+    body = (f'Salam!\n\nSaytınızla tanış olduq və {desc} gördük.\n\n'
+            'Biz Showband Group-uq — Orxan Abbasovun rəhbərlik etdiyi şou qrupu. Toy, nişan, korporativ tədbir və ad günlərində '
+            'canlı musiqi (saksofon, skripka, vokal), DJ, aparıcı-şoumen və qonaqlar üçün telefonla interaktiv viktorina və '
+            'lotereya təqdim edirik. Səs və işıq avadanlığımız özümüzdədir.\n\n'
+            f'{offer}\n\n'
+            'Çıxışlarımız: https://showbandgroup.az/videolar/\nSayt: https://showbandgroup.az\n\n'
+            'Təqdimatımızı və 2027-ci il üçün şərtlərimizi göndərək?\n\n'
+            'Əgər bu sizin üçün aktual deyilsə, sadəcə «yox» yazın — bir daha narahat etməyəcəyik.\n\n'
+            'Hörmətlə,\nOrxan Abbasov\nShowband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az')
+    return 'Əməkdaşlıq təklifi — Showband Group (canlı musiqi və şou)', body
+
+
 def letter(c, note=''):
+    if c['lang'] == 'az' and not note: return letter_az(c)
     if c['lang'] == 'az' and c['city'] == 'Bakı':
         offer = ('partnership in Baku — when their clients need live music, a host or a show, they can recommend us or include us in '
                  'their package; we are local and work with partners on good terms. Do NOT say we travel abroad.')
@@ -291,7 +334,7 @@ def send_one(st, cid):
 def daily(n=15, notify=True):
     """Avtomatik rejim (Orxanın istəyi): təsdiqsiz — tapır, yazır, dərhal göndərir; sonda Telegram-a hesabat."""
     if notify: tg().topic('mail')
-    st = load(); made = 0; tries = 0; sent = []
+    st = load(); made = 0; tries = 0; sent = []; wa_today = []
     for cid, c in list(st['cos'].items()):            # əvvəlki təsdiq gözləyən kartlar da gedir
         if c['status'] != 'draft': continue
         try: c['subject'], c['body'] = letter(c)          # köhnə qaralamaları yeni qaydalarla yenidən yaz
@@ -312,7 +355,14 @@ def daily(n=15, notify=True):
             em = co.get('email') or ''
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
-            if not mails: print('   – e-poçt yoxdur:', d); continue
+            if not mails:
+                ph = getattr(emails_of, 'wa', [])
+                print('   – e-poçt yoxdur:', d, ph[:1])
+                if ph and title:
+                    st.setdefault('nomail', []).append({'name': co['name'], 'website': co['website'], 'phones': ph, 'city': city,
+                                                        'country': country, 'at': dt.date.today().isoformat()})
+                    wa_today.append(st['nomail'][-1])
+                continue
             if any(x.get('email') == mails[0] for x in st['cos'].values()): continue
             cid = hashlib.md5(d.encode()).hexdigest()[:8]
             c = {'name': co['name'], 'website': co['website'], 'email': mails[0], 'alt': mails[1:4], 'title': title[:120],
@@ -325,14 +375,17 @@ def daily(n=15, notify=True):
             save(st)
             time.sleep(20)                                   # göndərişlər arasında fasilə
     save(st)
-    if notify and sent:
+    if notify and (sent or wa_today):
         total = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
         rows = [f'• {html.escape(st["cos"][k]["name"])} — {html.escape(st["cos"][k]["city"])} — <code>{html.escape(st["cos"][k]["email"])}</code>' for k in sent]
-        txt = f'📬 <b>Bu gün {len(sent)} şirkətə məktub göndərildi</b>\n\n' + '\n'.join(rows)
+        txt = f'📬 <b>Bu gün {len(sent)} şirkətə məktub göndərildi</b>\n\n' + '\n'.join(rows) if sent else '📬 Bu gün yeni məktub getmədi.'
         txt += f'\n\nCəmi göndərilib: {total}. Cavablar — info@showbandgroup.az (showbandtour@gmail.com).'
+        if wa_today:
+            txt += '\n\n📱 <b>E-poçtu olmayan şirkətlər</b> — özünüz WhatsApp-da yaza bilərsiniz:\n' + '\n'.join(
+                f'• {html.escape(x["name"])} ({html.escape(x["city"])}) — https://wa.me/{x["phones"][0]}' for x in wa_today[:25])
         tg().api('sendMessage', {'chat_id': tg().env('TELEGRAM_CHAT_ID'), 'parse_mode': 'HTML', 'disable_web_page_preview': True,
-                                 'text': txt[:4000], 'reply_markup': {'inline_keyboard': [[{'text': '👁 Nümunə məktub', 'callback_data': f'ob:v:{sent[-1]}'},
-                                                                                          {'text': '➕ Daha 5 şirkət', 'callback_data': 'ob:more:5'}]]}})
+                                 'text': txt[:4000], 'reply_markup': {'inline_keyboard': [([{'text': '👁 Nümunə məktub', 'callback_data': f'ob:v:{sent[-1]}'}] if sent else [])
+                                                                                          + [{'text': '➕ Daha 5 şirkət', 'callback_data': 'ob:more:5'}]]}})
     return made
 
 
