@@ -178,7 +178,7 @@ def fetch(url):
 
 def emails_of(site):
     home = fetch(site)
-    emails_of.wa = []
+    emails_of.wa = []; emails_of.ig = ''; emails_of.tt = ''
     if not home: return [], ''
     pages = [home]
     links = re.findall(r'href=["\']([^"\'#]+)["\']', home)
@@ -199,6 +199,12 @@ def emails_of(site):
                       next((i for i, p in enumerate(('event', 'info', 'hello', 'contact', 'sales', 'office', 'zakaz', 'order')) if m.startswith(p)), 9))
     title = re.search(r'<title[^>]*>([^<]{2,120})', home, re.I)
     emails_of.wa = wa[:3]
+    allt = ' '.join(pages)
+    ig = [u for u in re.findall(r'instagram\.com/([A-Za-z0-9_.]{2,30})', allt)
+          if u.lower().strip('.') not in ('p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'tv', 'share', 'instagram', 'showband_group')]
+    tt = [u for u in re.findall(r'tiktok\.com/@([A-Za-z0-9_.]{2,30})', allt) if u.lower() != 'showband.group']
+    emails_of.ig = ig[0].strip('.') if ig else ''
+    emails_of.tt = tt[0].strip('.') if tt else ''
     return sorted(found, key=rank), html.unescape(title.group(1).strip()) if title else ''
 
 
@@ -321,6 +327,35 @@ def post_card(st, cid):
     c['msg'] = m['message_id']
 
 
+def dm_text(c):
+    """İnstagram/TikTok direkt üçün qısa, hazır mətn (AI-siz)."""
+    if c['lang'] == 'az':
+        off = ('Müştəriləriniz üçün əməkdaşlıq etmək istərdik.' if c['city'] == 'Bakı'
+               else f"{AZ_LOC.get(c['city'], c['city'])} keçirdiyiniz tədbirlərə Bakıdan tam komanda ilə gələ bilərik.")
+        return ('Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və '
+                f'qonaqlar üçün interaktiv oyun. {off} Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?')
+    if c['lang'] == 'tr':
+        return ("Merhaba! Biz Bakü'den Showband Group'uz (şovmen Orxan Abbasov): canlı müzik, DJ, sunucu ve misafirler için "
+                'interaktif oyun. Etkinliklerinizde iş birliği yapmak isteriz — tüm ekibimizle gelebiliriz. '
+                'Videolarımız: showbandgroup.az/videolar — sunumumuzu gönderebilir miyiz?')
+    if c['lang'] == 'ru':
+        return ('Здравствуйте! Мы Showband Group из Баку (шоумен Орхан Аббасов): живая музыка, DJ, ведущий и интерактивная игра '
+                'для гостей. Хотим предложить партнёрство — можем приехать на ваши мероприятия полным составом. '
+                'Видео: showbandgroup.az/videolar — можно отправить вам презентацию?')
+    return ('Hello! We are Showband Group from Baku (showman Orxan Abbasov): live music, DJ, host and an interactive game for guests. '
+            "We'd love to partner on your events — we travel with the full team. Videos: showbandgroup.az/videolar — may we send our presentation?")
+
+
+def add_dm(st, c):
+    q = st.setdefault('dm', [])
+    if any((c['ig'] and x.get('ig') == c['ig']) or (c['tt'] and x.get('tt') == c['tt']) for x in q): return
+    c.update({'text': dm_text(c), 'status': 'new', 'at': dt.date.today().isoformat()}); q.append(c)
+    dm_today.append(c)
+
+
+dm_today = []
+
+
 def send_one(st, cid):
     c = st['cos'][cid]
     try:
@@ -334,7 +369,7 @@ def send_one(st, cid):
 def daily(n=15, notify=True):
     """Avtomatik rejim (Orxanın istəyi): təsdiqsiz — tapır, yazır, dərhal göndərir; sonda Telegram-a hesabat."""
     if notify: tg().topic('mail')
-    st = load(); made = 0; tries = 0; sent = []; wa_today = []
+    st = load(); made = 0; tries = 0; sent = []; wa_today = []; dm_today.clear()
     for cid, c in list(st['cos'].items()):            # əvvəlki təsdiq gözləyən kartlar da gedir
         if c['status'] != 'draft': continue
         try: c['subject'], c['body'] = letter(c)          # köhnə qaralamaları yeni qaydalarla yenidən yaz
@@ -355,9 +390,13 @@ def daily(n=15, notify=True):
             em = co.get('email') or ''
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
+            ig, tt = emails_of.ig, emails_of.tt
             if not mails:
                 ph = getattr(emails_of, 'wa', [])
-                print('   – e-poçt yoxdur:', d, ph[:1])
+                print('   – e-poçt yoxdur:', d, ph[:1], ig, tt)
+                if title and (ig or tt):
+                    add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
+                                'ig': ig, 'tt': tt})
                 if ph and title:
                     st.setdefault('nomail', []).append({'name': co['name'], 'website': co['website'], 'phones': ph, 'city': city,
                                                         'country': country, 'at': dt.date.today().isoformat()})
@@ -375,11 +414,15 @@ def daily(n=15, notify=True):
             save(st)
             time.sleep(20)                                   # göndərişlər arasında fasilə
     save(st)
-    if notify and (sent or wa_today):
+    if notify and (sent or wa_today or dm_today):
         total = sum(1 for c in st['cos'].values() if c['status'] == 'sent')
         rows = [f'• {html.escape(st["cos"][k]["name"])} — {html.escape(st["cos"][k]["city"])} — <code>{html.escape(st["cos"][k]["email"])}</code>' for k in sent]
         txt = f'📬 <b>Bu gün {len(sent)} şirkətə məktub göndərildi</b>\n\n' + '\n'.join(rows) if sent else '📬 Bu gün yeni məktub getmədi.'
         txt += f'\n\nCəmi göndərilib: {total}. Cavablar — info@showbandgroup.az (showbandtour@gmail.com).'
+        if dm_today:
+            txt += f'\n\n📸 <b>Direkt üçün hazır: {len(dm_today)}</b> (Instagram/TikTok — Claude Chrome-da göndərir)\n' + '\n'.join(
+                f'• {html.escape(x["name"])} ({html.escape(x["city"])}) — ' + ' · '.join(
+                    ([f'ig.me/m/{x["ig"]}'] if x['ig'] else []) + ([f'tiktok.com/@{x["tt"]}'] if x['tt'] else [])) for x in dm_today[:25])
         if wa_today:
             txt += '\n\n📱 <b>E-poçtu olmayan şirkətlər</b> — özünüz WhatsApp-da yaza bilərsiniz:\n' + '\n'.join(
                 f'• {html.escape(x["name"])} ({html.escape(x["city"])}) — https://wa.me/{x["phones"][0]}' for x in wa_today[:25])
@@ -443,6 +486,16 @@ def on_reply(e):
 if __name__ == '__main__':
     a = sys.argv[1:] or ['daily']
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
+    elif a[0] == 'backfill':   # əvvəl e-poçtsuz keçilən .az saytlarından Instagram/TikTok yığ
+        st = load(); have = {dom(c['website']) for c in st['cos'].values()}
+        for d in st['domains']:
+            if d.endswith('.az') and d not in have:
+                m, t = emails_of('https://' + d)
+                if t and (emails_of.ig or emails_of.tt):
+                    add_dm(st, {'name': t.split('|')[0].split('—')[0].strip()[:60] or d, 'website': 'https://' + d, 'city': 'Bakı',
+                                'country': 'Azərbaycan', 'lang': 'az', 'seg': 'event agency', 'ig': emails_of.ig, 'tt': emails_of.tt})
+                    print('  +', d, emails_of.ig, emails_of.tt)
+        save(st)
     elif a[0] == 'repost':   # gözləyən kartları yenidən göndər (məs. yeni qrupa)
         tg().topic('mail'); st = load()
         for cid, c in st['cos'].items():
