@@ -80,7 +80,7 @@ def groq_search(prompt):
     k = write.secret('GROQ_API_KEY')
     if not k: raise RuntimeError('GROQ_API_KEY yoxdur')
     last = ''
-    for m in ('groq/compound', 'groq/compound-mini'):
+    for m in ('groq/compound', 'compound-beta'):
         try:
             body = json.dumps({'model': m, 'temperature': 0.2, 'messages': [{'role': 'user', 'content': prompt.replace('Use Google Search.', 'Search the web.')}]}).encode()
             req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body,
@@ -147,7 +147,8 @@ def emails_of(site):
     links = re.findall(r'href=["\']([^"\'#]+)["\']', home)
     cont = [urllib.parse.urljoin(site, l) for l in links
             if re.search(r'contact|kontakt|контакт|iletisim|iletişim|about|o-nas|о-нас|hakkimizda|bize-ulasin', l, re.I)]
-    for u in list(dict.fromkeys(cont))[:3]: pages.append(fetch(u))
+    guess = [urllib.parse.urljoin(site, x) for x in ('/contacts', '/contact', '/kontakty', '/iletisim', '/contact-us')]
+    for u in list(dict.fromkeys(cont))[:3] or guess[:3]: pages.append(fetch(u))
     d = dom(site); found = []
     for t in pages:
         t = t.replace('&#64;', '@').replace('[at]', '@').replace('(at)', '@')
@@ -174,15 +175,21 @@ def letter(c, note=''):
 Company: {c['name']} — {c.get('title') or ''} — {c['website']} — {c['city']}, {c['country']} (type: {c['seg']}).
 About us (use ONLY these facts, invent nothing — no numbers, awards, prices, client names):
 {FACTS}
-Rules: 70–110 words, natural human tone, not salesy, no emojis, no bullet lists. One sentence that shows we understand
-what they do. Offer: partnership — they can include our show in their events in {c['city']}; we come with the full team.
+Rules: 70–100 words in the body (excluding signature), natural human tone, not salesy, no emojis, no bullet lists.
+Do NOT claim we follow or admire their work, do NOT call us a "cover band", no flattery. One plain sentence about what they do
+(from their type/name). Mention only 3–4 of our services, not the whole list. Perfect grammar and spelling. Offer: partnership — they can include our show in their events in {c['city']}; we come with the full team.
 End with one easy question (e.g. may we send our presentation and 2027 terms?). Put both links in the text.
 Last line: if this is not relevant, they can just reply "no" and we will not write again.
 Signature: Orxan Abbasov · Showband Group · +994 55 611 87 87 (WhatsApp) · showbandgroup.az
 {('Extra instruction from Orxan: ' + note) if note else ''}
 Return JSON: {{"subject": "...", "body": "..."}} (body with \\n line breaks)."""
-    j = write.gemini(p, 0.6)
-    return j['subject'].strip()[:120], j['body'].strip()
+    for _ in range(2):
+        try: j = write._openai('https://api.groq.com/openai/v1/chat/completions', write.secret('GROQ_API_KEY'), 'openai/gpt-oss-120b', p, 0.5)
+        except Exception as e: print('   ! Groq məktub:', str(e)[:120]); j = write.gemini(p, 0.5)
+        b = j['body'].strip()
+        if len(' '.join(b.splitlines()[:-2]).split()) <= 130: break
+        p += '\nYour previous draft was too long — make it shorter.'
+    return j['subject'].strip()[:120], b
 
 
 def to_html(body):
