@@ -344,17 +344,17 @@ if __name__ == '__main__':
     if a[0] == 'daily': daily(int(a[1]) if len(a) > 1 else 12)
     elif a[0] == 'probe':
         import urllib.error
-        for m in ('gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.0-flash'):
+        for m in ('gemini-3.5-flash-lite',):
             body = json.dumps({'contents': [{'parts': [{'text': 'List 3 event agencies in Almaty with websites. JSON array.'}]}], 'tools': [{'google_search': {}}]}).encode()
             try:
                 req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=body, headers={'x-goog-api-key': write.key(), 'content-type': 'application/json'})
                 print(m, 'OK', urllib.request.urlopen(req, timeout=90).read()[:300])
             except urllib.error.HTTPError as e: print(m, e.code, e.read()[:400])
-        for m in ('groq/compound', 'groq/compound-mini', 'compound-beta'):
-            body = json.dumps({'model': m, 'messages': [{'role': 'user', 'content': 'Search the web: 3 event agencies in Almaty with websites'}]}).encode()
+        for m in ('openai/gpt-oss-120b', 'openai/gpt-oss-20b'):
+            body = json.dumps({'model': m, 'tools': [{'type': 'browser_search'}], 'messages': [{'role': 'user', 'content': 'Search the web: 5 event agencies in Almaty with official websites and emails. Answer JSON array.'}]}).encode()
             try:
                 req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body, headers={'authorization': 'Bearer ' + write.secret('GROQ_API_KEY'), 'content-type': 'application/json', 'user-agent': 'showband-bot'})
-                print(m, 'OK', urllib.request.urlopen(req, timeout=120).read()[:300])
+                print(m, 'OK', json.load(urllib.request.urlopen(req, timeout=180))['choices'][0]['message']['content'][:1500])
             except urllib.error.HTTPError as e: print(m, e.code, e.read()[:400])
         sys.exit(0)
         for q in ('ивент-агентство Алматы контакты', 'düğün organizasyon İstanbul iletişim', 'event management company Dubai contact'):
