@@ -248,10 +248,10 @@ function wsave(){try{localStorage.setItem('sb_wa',JSON.stringify(WQ))}catch(e){}
 function wload(){try{WQ=JSON.parse(localStorage.getItem('sb_wa')||'null')}catch(e){WQ=null}if(WQ&&WQ.i<WQ.list.length){$('#wtext').value=WQ.text;wshow()}}
 function wshow(){if(!WQ||WQ.i>=WQ.list.length){$('#wstep').hidden=true;$('#wstart').hidden=false;if(WQ)$('#bmsg').textContent='✅ Yayım bitdi: '+WQ.sent+' mesaj göndərildi';WQ=null;try{localStorage.removeItem('sb_wa')}catch(e){};return}
   const l=WQ.list[WQ.i];$('#wstep').hidden=false;$('#wstart').hidden=true;$('#wpos').textContent=(WQ.i+1)+' / '+WQ.list.length;
-  $('#wwho').textContent=(l.name||'—')+' · '+fph2(l.phone);$('#wopen').href='https://wa.me/'+l.phone+'?text='+encodeURIComponent(WQ.text)}
+  $('#wwho').textContent=(l.name||'—')+' · '+fph2(l.phone);$('#wopen').href='https://api.whatsapp.com/send/?phone='+String(l.phone).replace(/\D/g,'')+'&text='+encodeURIComponent(WQ.text)+'&type=phone_number&app_absent=0'}
 $('#wstart').onclick=()=>{const t=$('#wtext').value.trim();if(!t){$('#bmsg').textContent='⚠️ Əvvəlcə mətni yazın';return}const L=bfilt();if(!L.length){$('#bmsg').textContent='Siyahı boşdur';return}
   WQ={text:t,list:L.map(l=>({phone:l.phone,name:l.name||''})),i:0,sent:0};wsave();wshow()};
-$('#wopen').addEventListener('click',()=>{if(WQ)WQ.opened=WQ.i});
+$('#wopen').addEventListener('click',()=>{if(!WQ)return;WQ.opened=WQ.i;try{navigator.clipboard.writeText(WQ.text).then(()=>{$('#bmsg').textContent='📋 Mətn kopyalandı — çat boş açılsa, sadəcə yapışdırın (⌘V) və göndərin'}).catch(()=>{})}catch(e){}});
 $('#wnext').onclick=()=>{if(!WQ)return;if(WQ.opened===WQ.i)WQ.sent++;WQ.i++;wsave();wshow()};
 $('#wskip').onclick=()=>{if(!WQ)return;WQ.i++;wsave();wshow()};
 $('#wstop').onclick=()=>{WQ=null;try{localStorage.removeItem('sb_wa')}catch(e){};$('#wstep').hidden=true;$('#wstart').hidden=false;$('#bmsg').textContent='Yayım dayandırıldı'};
