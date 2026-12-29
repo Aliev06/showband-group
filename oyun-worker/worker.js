@@ -158,7 +158,8 @@ export class Room {
     if (!saved) {   // ilk qoşulma yalnız admin PIN-i ilə (bazanı yad adam götürə bilməsin)
       const lock = (await this.ctx.storage.get('sheetLock')) || { n: 0, until: 0 };
       if (Date.now() < lock.until) return new Response('{"e":"locked"}', { status: 429 });
-      if (!this.env.ADMIN_PIN || String(b.pin || '') !== String(this.env.ADMIN_PIN)) {
+      if (!b.pin) return new Response('{"e":"pin"}', { status: 403 });   // hələ qoşulmayıb — cəhd sayılmır
+      if (!this.env.ADMIN_PIN || String(b.pin) !== String(this.env.ADMIN_PIN)) {
         lock.n++; if (lock.n >= 5) { lock.n = 0; lock.until = Date.now() + 15 * 60e3; }
         await this.ctx.storage.put('sheetLock', lock);
         return new Response('{"e":"pin"}', { status: 403 });

@@ -64,5 +64,5 @@ function sync() {
     const res = call_();
     if (res.code !== 200) { console.log('Xəta: ' + res.code + ' ' + JSON.stringify(res.data)); return; }
     apply_(res.data);
-  } finally { lock.release(); }
+  } finally { lock.releaseLock(); }
 }
