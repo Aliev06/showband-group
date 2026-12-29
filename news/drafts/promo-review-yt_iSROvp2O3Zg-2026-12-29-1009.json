@@ -17,9 +17,18 @@
  "video_title": "Korporativ · Bakı",
  "tg_message": 58,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "c5cc7f6eb55a41238e93a3bbe60f8ccc",
   "user": "showbandgroup"
- }
+ },
+ "ig_done": {
+  "showband_group": "18032107547922440",
+  "showmanorxan": "18396453367230827",
+  "showband_az": "18029016410714253"
+ },
+ "ig_tries_showband_group": 0,
+ "ig_tries_showmanorxan": 0,
+ "ig_tries_showband_az": 0,
+ "ig_id": "18032107547922440"
 }
