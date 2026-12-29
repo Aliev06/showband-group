@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "Korporativ · Bakı",
  "tg_message": 58,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "c5cc7f6eb55a41238e93a3bbe60f8ccc",
+  "user": "showbandgroup"
+ }
 }
