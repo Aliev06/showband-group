@@ -29,11 +29,16 @@ export default {
       const r = await env.ROOM.get(env.ROOM.idFromName('main')).fetch(req);
       return new Response(await r.text(), { status: r.status, headers: cors });
     }
+    if (url.pathname === '/sheet' && req.method === 'POST') {   // Google Cədvəl sinxronu (Apps Script, server→server)
+      return env.ROOM.get(env.ROOM.idFromName('main')).fetch(req);
+    }
     return new Response('Showband Oyun', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 };
 
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const sheetPhone = (s) => { let d = String(s ?? '').replace(/\D/g, ''); if (d.length === 10 && d[0] === '0') d = '994' + d.slice(1); else if (d.length === 9) d = '994' + d; return d.length >= 9 && d.length <= 15 ? d : ''; };
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const phoneOf = (s) => { const d = String(s ?? '').replace(/\D/g, ''); return d.length >= 9 && d.length <= 15 ? d : ''; };
 
 export class Room {
@@ -98,7 +103,7 @@ export class Room {
   async offer() { return (await this.ctx.storage.get('offer')) || { on: false, pct: 10 }; }
   async pushLeads() {
     const ad = this.admins(); if (!ad.length) return;
-    const v = { t: 'leads', list: await this.leads(), offer: await this.offer() };
+    const v = { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0 };
     for (const w of ad) this.send(w, v);
   }
 
@@ -142,9 +147,55 @@ export class Room {
   }
   saveL() { return this.ctx.storage.put('L', this.L); }
 
+  // ---------- Google Cədvəl ⇄ baza ----------
+  // Cədvəl hər dəqiqə bütün sətirləri göndərir. Cədvəldəki dəyişikliklər bazaya yazılır;
+  // bazada olub cədvəldə olmayan yeni kontaktlar cavabda qaytarılır (skript sətir kimi əlavə edir);
+  // cədvəldən silinən kontakt bazada qalır, «deleted» işarəsi alır.
+  async sheetSync(req) {
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    const tok = String(b.token || ''); if (tok.length < 20) return new Response('{"e":"token"}', { status: 403 });
+    const h = await sha(tok), saved = await this.ctx.storage.get('sheetTok');
+    if (!saved) {   // ilk qoşulma yalnız admin PIN-i ilə (bazanı yad adam götürə bilməsin)
+      const lock = (await this.ctx.storage.get('sheetLock')) || { n: 0, until: 0 };
+      if (Date.now() < lock.until) return new Response('{"e":"locked"}', { status: 429 });
+      if (!this.env.ADMIN_PIN || String(b.pin || '') !== String(this.env.ADMIN_PIN)) {
+        lock.n++; if (lock.n >= 5) { lock.n = 0; lock.until = Date.now() + 15 * 60e3; }
+        await this.ctx.storage.put('sheetLock', lock);
+        return new Response('{"e":"pin"}', { status: 403 });
+      }
+      await this.ctx.storage.put('sheetTok', h); await this.ctx.storage.delete('sheetLock');
+    } else if (saved !== h) return new Response('{"e":"token"}', { status: 403 });
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 5000) : [];
+    const seen = new Set(); let changed = false, bad = 0;
+    for (const r of rows) {
+      const ph = sheetPhone(r.phone); if (!ph) { bad++; continue; }
+      if (seen.has(ph)) continue; seen.add(ph);
+      const k = 'lead:' + ph, now = Date.now();
+      const o = (await this.ctx.storage.get(k)) || { phone: ph, at: now, last: now, srcs: ['Google Cədvəl'] };
+      const before = JSON.stringify(o);
+      o.name = clean(r.name, 40) || o.name || '';
+      const x = { ...(o.extra || {}) };
+      for (const [f, n] of [['type', 40], ['date', 40], ['note', 200]]) { const v = clean(r[f], n); if (v) x[f] = v; else delete x[f]; }
+      o.extra = x; o.sheet = 1; delete o.deleted;
+      if (JSON.stringify(o) !== before) { await this.ctx.storage.put(k, o); changed = true; }
+    }
+    const add = [];
+    for (const o of await this.leads()) {
+      if (seen.has(o.phone)) continue;
+      if (o.sheet) { if (!o.deleted) { o.deleted = Date.now(); await this.ctx.storage.put('lead:' + o.phone, o); changed = true; } continue; }
+      const x = o.extra || {}, d = new Date(o.at + 4 * 3600e3), z = (n) => String(n).padStart(2, '0');
+      add.push({ name: o.name || '', phone: '+' + o.phone, type: x.type || '', date: x.date || '', note: x.note || '',
+                 src: (o.srcs || []).join(' · '), at: `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}` });
+    }
+    await this.ctx.storage.put('sheetAt', Date.now());
+    if (changed) this.pushLeads();
+    return new Response(JSON.stringify({ ok: 1, add: add.reverse(), bad }));
+  }
+
   async fetch(req) {
     const path = new URL(req.url).pathname;
     if (path === '/offer') return new Response(JSON.stringify(await this.offer()));
+    if (path === '/sheet') return this.sheetSync(req);
     if (path === '/lead') {
       let b = {}; try { b = await req.json(); } catch (e) {}
       const phone = phoneOf(b.phone);
@@ -366,7 +417,8 @@ export class Room {
     }
     if (!at.authed) return this.send(ws, { t: 'err', e: 'pin' });
     const g = this.g;
-    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer() });
+    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0 });
+    if (m.t === 'sheetReset') { await this.ctx.storage.delete('sheetTok'); await this.ctx.storage.delete('sheetAt'); return this.pushLeads(); }
     if (m.t === 'offerSet') {
       const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
       const tx = {};
