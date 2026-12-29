@@ -107,6 +107,8 @@ GRAPH = 'https://graph.facebook.com/v21.0'  # Facebook Login for Business tokeni
 
 # Instagram hesabları: (ad, token env, user id env / sabit id). Token olmayan hesab ötürülür.
 # feed=False — yalnız Reels bölməsi; True — həm də profilin əsas lentinə
+# NO_NEWS — bu hesablara xəbər videoları getmir, yalnız promo (reels_only)
+NO_NEWS = {'showmanorxan'}
 ACCOUNTS = [('showband_group', 'IG_TOKEN', None, False), ('showmanorxan', 'IG_TOKEN_ORXAN', '17841400501425476', False),
             ('showband_az', 'IG_TOKEN_AZ', '17841468303779264', True)]
 ACC = {'tok': '', 'uid': '', 'feed': False}
@@ -178,6 +180,8 @@ def ig_queue():
         if d.get('ig_id') and 'showband_group' not in done: done['showband_group'] = d['ig_id']  # köhnə qaralamalar
         for name, tok, uid, feed in accounts():
             if name in done: continue
+            if name in NO_NEWS and not d.get('reels_only'):
+                done[name] = 'skip: xəbər'; continue
             ACC.update(tok=tok, uid=uid, feed=feed); tries = d.setdefault('ig_tries_' + name, 0)
             try:
                 done[name] = ig_publish(d); msgs.append(f'📲 Instagram ({name}) paylaşıldı: {d["title"]}')
@@ -189,7 +193,7 @@ def ig_queue():
                     print('  Meta xətası, yenidən cəhd olunacaq:', name, e); wait = True; continue
                 done[name] = 'error: ' + str(e)[:200]; msgs.append(f'⚠️ Instagram ({name}) xətası: {d["title"]}\n{str(e)[:200]}')
         if not wait and all(a[0] in done for a in accounts()):
-            d['ig_status'] = 'done' if any(not str(v).startswith('error') for v in done.values()) else 'error'
+            d['ig_status'] = 'done' if any(not str(v).startswith(('error', 'skip')) for v in done.values()) else 'error'
             d['ig_id'] = done.get('showband_group', d.get('ig_id'))
         json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         for msg in msgs:
