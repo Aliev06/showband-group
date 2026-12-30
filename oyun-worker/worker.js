@@ -422,8 +422,6 @@ export class Room {
     if (!at.authed) return this.send(ws, { t: 'err', e: 'pin' });
     const g = this.g;
     if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [] });
-    if (m.t === 'sheetReset') {   // admin paneldə düymə yoxdur; qalıb ki, lazım olsa əl ilə ayırmaq mümkün olsun
-      await this.sheetLog('ayrıldı (admin)'); await this.ctx.storage.delete('sheetTok'); await this.ctx.storage.delete('sheetAt'); return this.pushLeads(); }
     if (m.t === 'offerSet') {
       const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
       const tx = {};
