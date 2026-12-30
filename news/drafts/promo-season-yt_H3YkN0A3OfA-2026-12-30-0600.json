@@ -16,5 +16,10 @@
  "viral": "—",
  "video_title": "İnstrumental Band · Bakı",
  "tg_message": 73,
- "status": "pending"
+ "status": "published",
+ "ig_status": "queued",
+ "tiktok": {
+  "id": "84f7ff3978164d37a3103104405c4665",
+  "user": "showbandgroup"
+ }
 }
