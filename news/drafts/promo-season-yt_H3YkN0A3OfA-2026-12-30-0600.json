@@ -17,9 +17,18 @@
  "video_title": "İnstrumental Band · Bakı",
  "tg_message": 73,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "84f7ff3978164d37a3103104405c4665",
   "user": "showbandgroup"
- }
+ },
+ "ig_done": {
+  "showband_group": "18202570999400669",
+  "showmanorxan": "18449951863195460",
+  "showband_az": "18357230221286222"
+ },
+ "ig_tries_showband_group": 0,
+ "ig_tries_showmanorxan": 0,
+ "ig_tries_showband_az": 0,
+ "ig_id": "18202570999400669"
 }
