@@ -103,7 +103,7 @@ export class Room {
   async offer() { return (await this.ctx.storage.get('offer')) || { on: false, pct: 10 }; }
   async pushLeads() {
     const ad = this.admins(); if (!ad.length) return;
-    const v = { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [] };
+    const v = { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [], sheetUrl: this.env.SHEET_URL || '' };
     for (const w of ad) this.send(w, v);
   }
 
@@ -421,7 +421,7 @@ export class Room {
     }
     if (!at.authed) return this.send(ws, { t: 'err', e: 'pin' });
     const g = this.g;
-    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [] });
+    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [], sheetUrl: this.env.SHEET_URL || '' });
     if (m.t === 'offerSet') {
       const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
       const tx = {};

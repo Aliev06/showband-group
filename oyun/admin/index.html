@@ -156,7 +156,7 @@ textarea{resize:vertical;min-height:60px;font:600 15px var(--s)}
         <h2>📇 Müştəri bazası</h2>
         <div class="stats"><div class="stat"><span class="k">Kontakt</span><b id="bn">0</b></div><div class="stat"><span class="k">Saytdan</span><b id="bs">0</b></div><div class="stat"><span class="k">Oyundan</span><b id="bg">0</b></div></div>
         <input type="text" id="bq" placeholder="Axtar: ad, nömrə, tədbir…">
-        <div class="acts"><button class="btn gh" id="baddb" aria-pressed="false">➕ Əlavə et</button><button class="btn gh" id="bwab" aria-pressed="false">📣 WhatsApp yayımı</button><button class="btn gh" id="bcsv">⬇️ Excel</button><button class="btn gh" id="bcopy">📋 Nömrələri kopyala</button></div>
+        <div class="acts"><button class="btn gh" id="baddb" aria-pressed="false">➕ Əlavə et</button><button class="btn gh" id="bwab" aria-pressed="false">📣 WhatsApp yayımı</button><button class="btn gh" id="bcsv">📗 Google Cədvəl</button><button class="btn gh" id="bcopy">📋 Nömrələri kopyala</button></div>
         <p class="muted" id="bmsg" style="margin:0;font-size:13px"></p>
         <p class="muted" id="bsheet" style="margin:0;font-size:13px"></p>
         <div id="badd" class="pane" hidden>
@@ -233,11 +233,11 @@ function onMsg(m){
   if(m.t==='err'&&m.e==='ended'){$('#lerr').textContent='Lotereya bitib — «Davam et» bas';return}
   if(m.t==='err'){if(m.e==='pin'){authed=false;$('#perr').textContent='PIN səhvdir';$('#login').hidden=false;$('#main').hidden=true;try{sessionStorage.removeItem('sbq_pin')}catch(e){}}
     if(m.e==='set')$('#gerr').textContent='Bu dəstdə sual yoxdur';return}
-  if(m.t==='leads'){LEADS=m.list;OFFER=m.offer;SHEETAT=m.sheetAt||0;SHEETLOG=m.sheetLog||[];renderBase();return}
+  if(m.t==='leads'){LEADS=m.list;OFFER=m.offer;SHEETAT=m.sheetAt||0;SHEETLOG=m.sheetLog||[];SHEETURL=m.sheetUrl||'';renderBase();return}
   if(m.t==='admin'){if(!authed)setTimeout(()=>net.send({t:'leads'}),300);if(!authed){authed=true;$('#perr').textContent='';try{sessionStorage.setItem('sbq_pin',pin)}catch(e){}$('#login').hidden=true;$('#main').hidden=false;try{drawQR()}catch(e){}}A=m;render()}
 }
 // ---------- müştəri bazası ----------
-let LEADS=[],OFFER={on:false,pct:10},SHEETAT=0,SHEETLOG=[];
+let LEADS=[],OFFER={on:false,pct:10},SHEETAT=0,SHEETLOG=[],SHEETURL='';
 const fph2=p=>/^994\d{9}$/.test(p)?'+994 '+p.slice(3,5)+' '+p.slice(5,8)+' '+p.slice(8,10)+' '+p.slice(10):'+'+p;
 const fdt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()};
 function bfilt(){const q=($('#bq').value||'').toLowerCase().replace(/\s/g,'');return LEADS.filter(l=>!q||[l.name,l.phone,l.field,(l.srcs||[]).join(' '),fph2(l.phone)].join(' ').toLowerCase().replace(/\s/g,'').includes(q))}
@@ -290,10 +290,7 @@ $('#wopen').addEventListener('click',()=>{if(!WQ)return;WQ.opened=WQ.i;try{navig
 $('#wnext').onclick=()=>{if(!WQ)return;if(WQ.opened===WQ.i)WQ.sent++;WQ.i++;wsave();wshow()};
 $('#wskip').onclick=()=>{if(!WQ)return;WQ.i++;wsave();wshow()};
 $('#wstop').onclick=()=>{WQ=null;try{localStorage.removeItem('sb_wa')}catch(e){};$('#wstep').hidden=true;$('#wstart').hidden=false;$('#bmsg').textContent='Yayım dayandırıldı'};
-$('#bcsv').onclick=()=>{const L=bfilt(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Ad','Telefon','Sahə','Haradan','Tədbir növü','Tarix (bron)','Son dəfə']].concat(L.map(l=>[l.name,'+'+l.phone,l.field,(l.srcs||[]).join(' | '),l.extra&&l.extra.type,l.extra&&l.extra.date,fdt(l.last)]));
-  const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='showband_baza_'+new Date().toISOString().slice(0,10)+'.csv';a.click();$('#bmsg').textContent='Fayl yükləndi: '+L.length+' kontakt'};
+$('#bcsv').onclick=()=>{if(SHEETURL)window.open(SHEETURL,'_blank','noopener');else $('#bmsg').textContent='Cədvəlin linki hələ əlavə olunmayıb'};
 $('#bcopy').onclick=()=>{const t=bfilt().map(l=>'+'+l.phone).join('\n');navigator.clipboard.writeText(t).then(()=>{$('#bmsg').textContent=bfilt().length+' nömrə kopyalandı — WhatsApp Business-də yayım siyahısına yapışdırın'},()=>{$('#bmsg').textContent='Kopyalamaq alınmadı'})};
 $('#osave').onclick=()=>{okeep();net.send({t:'offerSet',on:$('#oon').checked,pct:OFFER.pct||10,tx:TX});$('#omsg').textContent='✅ Saxlanıldı — saytda dərhal yenilənir';};
 

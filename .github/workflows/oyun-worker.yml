@@ -19,3 +19,4 @@ jobs:
         run: |
           npx --yes wrangler@4 deploy
           echo "${{ secrets.OYUN_PIN }}" | npx --yes wrangler@4 secret put ADMIN_PIN
+          if [ -n "${{ secrets.SHEET_URL }}" ]; then echo "${{ secrets.SHEET_URL }}" | npx --yes wrangler@4 secret put SHEET_URL; fi
