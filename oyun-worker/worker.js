@@ -103,7 +103,7 @@ export class Room {
   async offer() { return (await this.ctx.storage.get('offer')) || { on: false, pct: 10 }; }
   async pushLeads() {
     const ad = this.admins(); if (!ad.length) return;
-    const v = { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0 };
+    const v = { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [] };
     for (const w of ad) this.send(w, v);
   }
 
@@ -151,6 +151,9 @@ export class Room {
   // Cədvəl hər dəqiqə bütün sətirləri göndərir. Cədvəldəki dəyişikliklər bazaya yazılır;
   // bazada olub cədvəldə olmayan yeni kontaktlar cavabda qaytarılır (skript sətir kimi əlavə edir);
   // cədvəldən silinən kontakt bazada qalır, «deleted» işarəsi alır.
+  async sheetLog(ev) {   // qoşulma/ayrılma tarixçəsi (son 20)
+    const l = (await this.ctx.storage.get('sheetLog')) || []; l.push({ at: Date.now(), ev }); await this.ctx.storage.put('sheetLog', l.slice(-20));
+  }
   async sheetSync(req) {
     let b = {}; try { b = await req.json(); } catch (e) {}
     const tok = String(b.token || ''); if (tok.length < 20) return new Response('{"e":"token"}', { status: 403 });
@@ -164,7 +167,7 @@ export class Room {
         await this.ctx.storage.put('sheetLock', lock);
         return new Response('{"e":"pin"}', { status: 403 });
       }
-      await this.ctx.storage.put('sheetTok', h); await this.ctx.storage.delete('sheetLock');
+      await this.ctx.storage.put('sheetTok', h); await this.ctx.storage.delete('sheetLock'); await this.sheetLog('qoşuldu');
     } else if (saved !== h) return new Response('{"e":"token"}', { status: 403 });
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, 5000) : [];
     const seen = new Set(); let changed = false, bad = 0;
@@ -418,8 +421,9 @@ export class Room {
     }
     if (!at.authed) return this.send(ws, { t: 'err', e: 'pin' });
     const g = this.g;
-    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0 });
-    if (m.t === 'sheetReset') { await this.ctx.storage.delete('sheetTok'); await this.ctx.storage.delete('sheetAt'); return this.pushLeads(); }
+    if (m.t === 'leads') return this.send(ws, { t: 'leads', list: await this.leads(), offer: await this.offer(), sheetAt: (await this.ctx.storage.get('sheetAt')) || 0, sheetLog: (await this.ctx.storage.get('sheetLog')) || [] });
+    if (m.t === 'sheetReset') {   // admin paneldə düymə yoxdur; qalıb ki, lazım olsa əl ilə ayırmaq mümkün olsun
+      await this.sheetLog('ayrıldı (admin)'); await this.ctx.storage.delete('sheetTok'); await this.ctx.storage.delete('sheetAt'); return this.pushLeads(); }
     if (m.t === 'offerSet') {
       const pct = Math.max(1, Math.min(90, Math.round(Number(m.pct) || 10)));
       const tx = {};
