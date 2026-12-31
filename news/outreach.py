@@ -393,8 +393,8 @@ def daily(n=15, notify=True):
             em = co.get('email') or ''
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
-            ig, tt = emails_of.ig or co.get('ig', ''), emails_of.tt or co.get('tt', '')
-            if title and (ig or tt):     # direkt hər şirkətə (e-poçtu olana da) — ayrıca kanal
+            ig, tt = emails_of.ig, emails_of.tt      # yalnız saytdakı keçiddən — təxmin etmirik
+            if title and lang == 'az' and (ig or tt):     # direkt yalnız Azərbaycan şirkətlərinə
                 add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
                             'ig': ig, 'tt': tt})
             if not mails:
@@ -419,14 +419,12 @@ def daily(n=15, notify=True):
     # Direkt üçün əlavə axtarış: gündə ən azı DM_N yeni Instagram/TikTok hesabı olsun
     extra = 0
     while len(dm_today) < DM_N and extra < 6:
-        city, country, lang, seg = QUERIES[st.get('qd', 0) % len(QUERIES)]; st['qd'] = st.get('qd', 0) + 1; extra += 1
+        city, country, lang, seg = _az[st.get('qd', 0) % len(_az)]; st['qd'] = st.get('qd', 0) + 1; extra += 1   # direkt: yalnız Azərbaycan
         print(f'📸 {seg} · {city}')
         for co in companies(city, country, seg, lang=lang):
             if len(dm_today) >= DM_N: break
-            ig, tt = co.get('ig', ''), co.get('tt', '')
-            if not (ig or tt):
-                emails_of(co['website']); ig, tt = emails_of.ig, emails_of.tt
-            if ig or tt:
+            _, title = emails_of(co['website']); ig, tt = emails_of.ig, emails_of.tt   # yalnız saytdakı keçid
+            if title and (ig or tt):
                 add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
                             'ig': ig, 'tt': tt})
         save(st)
