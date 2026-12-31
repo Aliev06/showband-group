@@ -17,9 +17,18 @@
  "video_title": "Toy · Neapol Saray",
  "tg_message": 118,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "7181777e0a5f44979ae5e46a13d547fa",
   "user": "showbandgroup"
- }
+ },
+ "ig_done": {
+  "showband_group": "17936265765431729",
+  "showmanorxan": "18002625233837902",
+  "showband_az": "17924393925542356"
+ },
+ "ig_tries_showband_group": 0,
+ "ig_tries_showmanorxan": 0,
+ "ig_tries_showband_az": 0,
+ "ig_id": "17936265765431729"
 }
