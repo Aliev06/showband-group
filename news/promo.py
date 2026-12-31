@@ -172,11 +172,15 @@ def render(kind, k=None, out_dir=None, seed=None, title=None, text=None):
     mp4 = os.path.join(out_dir, slug + '.mp4')
     enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                             '-ss', f'{start:.2f}', '-t', f'{TOTAL}', '-i', src, '-map', '0:v', '-map', '1:a?',
-                            '-af', f'afade=t=in:d=0.4,afade=t=out:st={TOTAL - 1}:d=1', '-t', f'{TOTAL}',
+                            '-af', f'apad,afade=t=in:d=0.4,afade=t=out:st={min(TOTAL, d - start) - 1:.2f}:d=1', '-t', f'{TOTAL}',
                             '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k',
                             '-movflags', '+faststart', mp4], stdin=subprocess.PIPE)
     dark = Image.new('RGBA', (W, H), (0, 0, 0, 170))
-    for i, fr in enumerate(video_frames(src, start, TOTAL)):
+    def frames():  # qısa video (< 10 san): son kadr saxlanılır ki, sonluq (WhatsApp kartı) görünsün
+        last = None; n = 0
+        for last in video_frames(src, start, TOTAL): n += 1; yield last
+        while last is not None and n < int(TOTAL * FPS): n += 1; yield last
+    for i, fr in enumerate(frames()):
         t = i / FPS; im = fr.convert('RGBA')
         if t < OUT_AT:
             k1 = R.ease((t - .3) / .6); R.blend(im, ov, k1 * (1 - R.ease((t - (OUT_AT - .4)) / .4)), 0, int(40 * (1 - k1)))
