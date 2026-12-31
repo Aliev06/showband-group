@@ -47,9 +47,17 @@
  "track": "DJ Orxan Abbasov & Feyyazbeats — Aman Tello",
  "tg_message": 123,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "f06cf421b8b84f8db648c57d3afc22bd",
   "user": "showbandgroup"
- }
+ },
+ "ig_done": {
+  "showband_group": "18135587663486059",
+  "showmanorxan": "skip: xəbər",
+  "showband_az": "18108447209452561"
+ },
+ "ig_tries_showband_group": 0,
+ "ig_tries_showband_az": 0,
+ "ig_id": "18135587663486059"
 }
