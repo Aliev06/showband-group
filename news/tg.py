@@ -269,7 +269,9 @@ def vn_promo(e, key, cat):
     import vadd
     chat = e['chat_id']; drop(chat, e['message_id'])
     st = vload(); p = st['pending'].pop(key, None) or {}; vsave(st)
-    if key.startswith('f') and not p.get('file_id'): say('⚠️ Video tapılmadı — yenidən göndərin.'); return
+    if key.startswith('f') and not p.get('file_id'):
+        if any(c['k'] == 'tg_' + key for c in vadd.promo_clips()): return   # düymə ikinci dəfə basılıb — artıq əlavə olunub
+        say('⚠️ Video tapılmadı — yenidən göndərin.'); return
     say('⏳ Video promo bazasına əlavə olunur… ~2 dəqiqə')
     try: r = vadd.add_promo(cat, p.get('title', ''), yid='' if key.startswith('f') else key, file_id=p.get('file_id', ''), fkey=key)
     except Exception as x: say(f'⚠️ Alınmadı: {html.escape(str(x))[:300]}'); print(x); return
