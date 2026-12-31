@@ -6,7 +6,13 @@
 const REPO = 'Aliev06/showband-group';
 const TXT = { ok: '⏳ Paylaşılır… 1-2 dəqiqə', no: 'Ləğv edilir…', rw: '✍️ Yenidən yazılır… ~1 dəqiqə',
   tt: '✏️ Yeni başlığı cavab olaraq yazın', dl: '🗑 Təsdiq gözlənilir', dy: '🗑 Silinir… ~1 dəqiqə', dn: 'Ləğv edildi', gt: '🔎 Yeni xəbər axtarılır… ~2 dəqiqə', ph: '🖼 Şəkilsiz hazırlanır… ~1 dəqiqə', nx: '🔄 Başqa variant hazırlanır… ~2 dəqiqə',
-  tx: '📝 Yeni mətni cavab olaraq yazın', pv: '🎬 Başqa video hazırlanır… ~1 dəqiqə' };
+  tx: '📝 Yeni mətni cavab olaraq yazın', pv: '🎬 Başqa video hazırlanır… ~1 dəqiqə',
+  vn: '🎬 Bir az gözləyin…', vc: '⏳ Qəbul olundu…', vs: '⏳ Sayta əlavə olunur… ~2–3 dəqiqə', vp: '⏳ Qəbul olundu…', vk: '⏳ Promo hazırlanır… ~2 dəqiqə',
+  vq: '🗑 Silinir…', vd: '🗑 Silinir…', vr: '🔁 Yenidən yüklənir…', vx: 'Ləğv edildi' };
+// 🎬 video düymələri: basılan kimi mesaj «⏳ …» olur və düymələr itir (gözləmə görünsün, ikinci dəfə basılmasın)
+const VWAIT = { vc: '⏳ Qəbul olundu, bir az gözləyin…', vs: '⏳ Video sayta və promo bazasına əlavə olunur… ~2–3 dəqiqə',
+  vp: '⏳ Qəbul olundu, bir az gözləyin…', vk: '⏳ Video promo bazasına əlavə olunur, sonra Reels hazırlanır… ~2–3 dəqiqə',
+  vq: '🗑 Silinir…', vd: '🗑 Silinir…', vr: '🔁 Video yenidən yüklənir… ~2 dəqiqə', vx: '✖️ Ləğv edildi' };
 
 // 👁 Baxış sayğacı — yalnız real insanlar: sayt JS-i 10 san / scroll-dan sonra göndərir, botlar UA ilə süzülür,
 // bir cihaz (IP+brauzer) bir xəbəri gündə 1 dəfə sayılır.
@@ -76,6 +82,8 @@ export default {
     env = { ...env, CHAT_ID: GROUP };   // Telegram qrupu (mövzularla)
     const tg = (m, b) => fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/${m}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    // istifadəçinin mesajına 👀 reaksiyası — «bot gördü, işləyir»
+    const seen = (m) => tg('setMessageReaction', { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👀' }] }).catch(() => {});
 
     // ✏️ Başlığı dəyiş — botun sualına cavab
     const m = u.message;
@@ -92,9 +100,9 @@ export default {
     // 🎛 Klaviatura düymələri (yazı sətrinin üstündə)
     const KEYS = { '⭐ Promo video': ['gt:p', '⭐ Promo video hazırlanır… ~1 dəqiqə'],
                    '📰 Xəbər': ['gt:n', '🔎 Yeni xəbər axtarılır… ~2 dəqiqə'],
-                   '📋 Saytdakı xəbərlər': ['gt:l', null],
-                   '🎬 Yeni video': ['vn:0', null],
-                   '✉️ Şirkətlərə məktub': ['ob:more:5', null] };
+                   '📋 Saytdakı xəbərlər': ['gt:l', '📋 Siyahı hazırlanır — «📰 Xəbərlər» bölməsinə baxın'],
+                   '🎬 Yeni video': ['vn:0', '🎬 «🎬 Video» bölməsini açın — bot orada videonu və ya linki istəyəcək (~30 san)'],
+                   '✉️ Şirkətlərə məktub': ['ob:more:5', '✉️ Şirkətlər axtarılır — «✉️ Məktublar» bölməsinə baxın'] };
     const key = m && String(m.chat.id) === String(env.CHAT_ID) && KEYS[(m.text || '').trim()];
     if (key) {
       const r = await gh({ data: key[0], message_id: m.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
@@ -105,17 +113,21 @@ export default {
     const vf = m && (m.video || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null));
     if (vf && String(m.chat.id) === String(env.CHAT_ID) && m.reply_to_message?.from?.is_bot
         && m.reply_to_message.message_id !== m.message_thread_id) {   // «🎬 Yeni video» — videonun özü (fayl) cavab olaraq
+      await seen(m);
       await gh({ kind: 'reply', text: m.caption || '', file_id: vf.file_id, file_size: vf.file_size || 0, message_id: m.message_id,
                  reply_to: m.reply_to_message.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
       return new Response('ok');
     }
     if (m && String(m.chat.id) === String(env.CHAT_ID) && m.text && m.reply_to_message?.from?.is_bot
         && m.reply_to_message.message_id !== m.message_thread_id) {   // mövzu başlığına «cavab» sayılmır
+      await seen(m);
       await gh({ kind: 'reply', text: m.text, reply_to: m.reply_to_message.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
       return new Response('ok');
     }
     const q = u.callback_query;
     if (!q || String(q.message?.chat?.id) !== String(env.CHAT_ID)) return new Response('ok');
+    const vw = VWAIT[q.data.split(':')[0]];
+    if (vw && !q.message.video) await tg('editMessageText', { chat_id: q.message.chat.id, message_id: q.message.message_id, text: vw });
     const r = await gh({ data: q.data, message_id: q.message.message_id, chat_id: q.message.chat.id, video: !!q.message.video,
                          thread: q.message.message_thread_id });
     await tg('answerCallbackQuery', { callback_query_id: q.id,

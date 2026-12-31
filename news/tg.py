@@ -256,7 +256,7 @@ def vn_link(e, st):
 def vn_cat(e):
     """Kateqoriya seçildi: fayl → dərhal yalnız promo; YouTube linki → harada çıxsın?"""
     _, key, cat = e['data'].split(':', 2)
-    if key.startswith('f'): vn_promo(e, key, cat); return
+    if key.startswith('f'): vn_desc(e['chat_id'], e['message_id'], key, cat); return
     api('editMessageText', {'chat_id': e['chat_id'], 'message_id': e['message_id'], 'parse_mode': 'HTML',
                             'text': '🎬 Video harada çıxsın?\n🌐 <b>Sayt + promo</b> — saytda video kartı + promo Reels\n📲 <b>Yalnız promo</b> — saytda çıxmır, yalnız Instagram Reels',
                             'reply_markup': {'inline_keyboard': [[{'text': '🌐 Sayt + promo', 'callback_data': f'vs:{key}:{cat}'},
@@ -264,11 +264,23 @@ def vn_cat(e):
                                                                  [{'text': '✖️ Ləğv et', 'callback_data': f'vx:{key}'}]]}})
 
 
-def vn_promo(e, key, cat):
+def vn_desc(chat, old_mid, key, cat):
+    """Promo üçün qısa təsvir istəyir (Reels başlığı olur) — və ya «⏭ Keç»."""
+    drop(chat, old_mid)
+    m = api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML',
+                            'text': '📝 <b>Qısa təsvir</b> — Reels-in başlığı olacaq.\nMəsələn: <i>Neapol Saray, LED şou</i>\n\n'
+                                    'Bu mesaja <b>cavab (reply)</b> olaraq yazın və ya «⏭ Keç» basın.',
+                            'reply_markup': {'inline_keyboard': [[{'text': '⏭ Keç', 'callback_data': f'vk:{key}:{cat}'}]]}})
+    st = vload(); st.setdefault('dprompts', {})[str(m['message_id'])] = [key, cat]; vsave(st)
+
+
+def vn_promo(e, key, cat, title=None, drop_id=None):
     """📲 Yalnız promo: video promo bazasına düşür və dərhal ondan promo Reels hazırlanır."""
     import vadd
-    chat = e['chat_id']; drop(chat, e['message_id'])
-    st = vload(); p = st['pending'].pop(key, None) or {}; vsave(st)
+    chat = e['chat_id']; drop(chat, drop_id or e['message_id'])
+    st = vload(); p = st['pending'].pop(key, None) or {}
+    st['dprompts'] = {m: v for m, v in st.get('dprompts', {}).items() if v[0] != key}; vsave(st)
+    if title: p['title'] = title
     if key.startswith('f') and not p.get('file_id'):
         if any(c['k'] == 'tg_' + key for c in vadd.promo_clips()): return   # düymə ikinci dəfə basılıb — artıq əlavə olunub
         say('⚠️ Video tapılmadı — yenidən göndərin.'); return
@@ -309,6 +321,9 @@ def on_reply(e):
     if outreach.on_reply(e): return
     st = vload()
     if e.get('reply_to') in st['prompts']: vn_link(e, st); return
+    dp = st.get('dprompts', {}).get(str(e.get('reply_to')))
+    if dp:  # 📝 promo video üçün təsvir
+        topic('video'); vn_promo(e, dp[0], dp[1], title=' '.join((e.get('text') or '').split())[:100], drop_id=e['reply_to']); return
     dd = os.path.join(HERE, 'drafts')
     for f in os.listdir(dd) if os.path.isdir(dd) else []:
         p = os.path.join(dd, f)
@@ -433,7 +448,7 @@ def poll():
     THREAD = e.get('thread') or None          # cavab düymənin olduğu mövzuya gedir
     d_ = e.get('data') or ''
     if d_.startswith('ob:'): topic('mail')
-    elif d_.startswith(('vn:', 'vc:', 'vs:', 'vp:', 'vq:', 'vx:', 'vr:', 'vd:')): topic('video')
+    elif d_.startswith(('vn:', 'vc:', 'vs:', 'vp:', 'vk:', 'vq:', 'vx:', 'vr:', 'vd:')): topic('video')
     elif d_ == 'gt:p' or (e.get('kind') == 'cmd' and e.get('cmd') == 'yeni'): topic('promo')
     elif d_.startswith(('gt:', 'dl:', 'dy:', 'dn:')) or e.get('kind') == 'cmd': topic('news')
     if e.get('kind') == 'reply': on_reply(e); return
@@ -459,7 +474,8 @@ def poll():
     if d0.startswith('vn:'): vn_start(e['chat_id']); return
     if d0.startswith('vc:'): vn_cat(e); return
     if d0.startswith('vs:'): vn_add(e); return
-    if d0.startswith('vp:'): _, k_, c_ = d0.split(':', 2); vn_promo(e, k_, c_); return
+    if d0.startswith('vp:'): _, k_, c_ = d0.split(':', 2); vn_desc(e['chat_id'], e['message_id'], k_, c_); return
+    if d0.startswith('vk:'): _, k_, c_ = d0.split(':', 2); vn_promo(e, k_, c_); return
     if d0.startswith('vq:'):
         import vadd
         drop(e['chat_id'], e['message_id'])
