@@ -102,6 +102,13 @@ export default {
       else if (key[1]) await tg('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id, text: key[1] });
       return new Response('ok');
     }
+    const vf = m && (m.video || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null));
+    if (vf && String(m.chat.id) === String(env.CHAT_ID) && m.reply_to_message?.from?.is_bot
+        && m.reply_to_message.message_id !== m.message_thread_id) {   // «🎬 Yeni video» — videonun özü (fayl) cavab olaraq
+      await gh({ kind: 'reply', text: m.caption || '', file_id: vf.file_id, file_size: vf.file_size || 0, message_id: m.message_id,
+                 reply_to: m.reply_to_message.message_id, chat_id: m.chat.id, thread: m.message_thread_id });
+      return new Response('ok');
+    }
     if (m && String(m.chat.id) === String(env.CHAT_ID) && m.text && m.reply_to_message?.from?.is_bot
         && m.reply_to_message.message_id !== m.message_thread_id) {   // mövzu başlığına «cavab» sayılmır
       await gh({ kind: 'reply', text: m.text, reply_to: m.reply_to_message.message_id, chat_id: m.chat.id, thread: m.message_thread_id });

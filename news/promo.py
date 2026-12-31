@@ -15,6 +15,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import reels as R
 import videos as V
+import vadd as VA
+
+
+def allclips():
+    """Sayt videoları + yalnız promo videoları (📲 Yalnız promo)."""
+    return V.clips() + VA.promo_clips()
 
 W, H, FPS, TOTAL, OUT_AT = 1080, 1920, 30, 10.0, 7.6
 F, WHITE, MUTE, RED = R.F, R.WHITE, R.MUTE, R.RED
@@ -151,7 +157,7 @@ def duration(path):
 
 def render(kind, k=None, out_dir=None, seed=None, title=None, text=None):
     rnd = random.Random(seed)
-    cl = [c for c in V.clips() if not c['w'] and os.path.exists(os.path.join(ROOT, 'video', f'ev_{c["k"]}.mp4'))]
+    cl = [c for c in allclips() if not c['w'] and os.path.exists(os.path.join(ROOT, 'video', f'ev_{c["k"]}.mp4'))]
     c = next((x for x in cl if x['k'] == k), None) or rnd.choice(cl)
     if kind == 'news': return news_render(c, out_dir or os.path.join(HERE, 'out'), title, text)
     src = os.path.join(ROOT, 'video', f'ev_{c["k"]}.mp4')
@@ -194,10 +200,11 @@ def make_draft(kind=None, exclude=None, k=None, title=None, text=None):
     sp = os.path.join(HERE, 'promo_state.json')
     st = json.load(open(sp)) if os.path.exists(sp) else {'i': -1, 'used': []}
     if not kind: st['i'] = (st['i'] + 1) % len(KINDS); kind = KINDS[st['i']]
-    cl = [c['k'] for c in V.clips() if not c['w'] and os.path.exists(os.path.join(ROOT, 'video', f'ev_{c["k"]}.mp4'))]
+    cl = [c['k'] for c in allclips() if not c['w'] and os.path.exists(os.path.join(ROOT, 'video', f'ev_{c["k"]}.mp4'))]
     fresh = [k for k in cl if k not in st['used'][-(len(cl) - 2):]] or cl
     fresh = [x for x in fresh if x != exclude] or fresh
     k = k or random.choice(fresh); st['used'] = (st['used'] + [k])[-50:]
+    if kind == 'news' and any(c['k'] == k for c in VA.promo_clips()): kind = 'event'  # yalnız promo video saytda xəbər olmasın
     out = os.path.join(HERE, 'out')
     r = render(kind, k, out, title=title, text=text)
     day = datetime.date.today().isoformat()
@@ -210,7 +217,7 @@ def make_draft(kind=None, exclude=None, k=None, title=None, text=None):
     for ext in ('.mp4', '.jpg'):
         src = os.path.join(out, r['slug'] + ext)
         if os.path.exists(src): os.replace(src, os.path.join(out, slug + ext))
-    c = next(x for x in V.clips() if x['k'] == k)
+    c = next(x for x in allclips() if x['k'] == k)
     title = r.get('title') or r['caption'].split('\n')[0].rstrip(' 🎉📅⭐️')
     text = r.get('text') or (r['caption'].split('\n')[1] if '\n' in r['caption'] else '')
     d = {'slug': slug, 'title': title, 'lead': text, 'category': 'Showband',

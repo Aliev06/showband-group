@@ -155,6 +155,55 @@ def retry(k):
     except Exception as x: return False, f'ffmpeg: {x}'
 
 
+# ---------- 📲 Yalnız promo: video saytda kart kimi çıxmır, yalnız promo Reels üçün ----------
+PONLY = os.path.join(HERE, 'promo_clips.json')
+
+
+def promo_clips():
+    """Yalnız promo videoları — videos.clips() ilə eyni formada (sayt CL-ə düşmür)."""
+    try: return json.load(open(PONLY, encoding='utf-8'))
+    except Exception: return []
+
+
+def tg_download(file_id, out):
+    """Telegram faylını yükləyir (bot API limiti — 20 MB). (fayl, xəta)."""
+    tok = os.environ.get('TELEGRAM_TOKEN', '')
+    try:
+        with urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/getFile?file_id={urllib.parse.quote(file_id)}', timeout=30) as r:
+            fp = json.load(r)['result']['file_path']
+        with urllib.request.urlopen(f'https://api.telegram.org/file/bot{tok}/{fp}', timeout=300) as r, open(out, 'wb') as f:
+            f.write(r.read())
+        return out, ''
+    except Exception as x:
+        return None, str(x)[:300].replace(tok, '***') if tok else str(x)[:300]
+
+
+def add_promo(cat, title='', yid='', file_id='', fkey=''):
+    """Videonu yalnız promo bazasına əlavə edir. dict(k, n, ok, err)."""
+    k = key(yid) if yid else 'tg_' + re.sub(r'\W', '_', fkey)[-20:]
+    n = names(title, cat) if (title or yid) else CATN[cat][:]
+    if yid and not title: n = names(oembed(yid), cat)
+    tmp = os.path.join(tempfile.mkdtemp(), 'src.mp4')
+    src, err = download(yid, tmp) if yid else tg_download(file_id, tmp)
+    if not src: return {'k': k, 'n': n, 'ok': False, 'err': err}
+    try: encode(src, k)
+    except Exception as x: return {'k': k, 'n': n, 'ok': False, 'err': f'ffmpeg: {x}'}
+    lst = [c for c in promo_clips() if c['k'] != k]
+    lst.insert(0, {'e': cat, 'k': k, 'w': False, 'n': n[0], 'nl': {'az': n[0], 'ru': n[1], 'en': n[2]}, 'yt': yid, 'promo_only': True})
+    json.dump(lst, open(PONLY, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return {'k': k, 'n': n, 'ok': True, 'err': ''}
+
+
+def remove_promo(k):
+    lst = promo_clips(); new = [c for c in lst if c['k'] != k]
+    if len(new) == len(lst): return False
+    json.dump(new, open(PONLY, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for x in ('.mp4', '_p.mp4', '.jpg'):
+        p = os.path.join(VID, f'ev_{k}{x}')
+        if os.path.exists(p): os.remove(p)
+    return True
+
+
 def add(yid, cat, title=''):
     """Əsas iş. Nəticə: dict(k, n, promo: bool, err)."""
     k = key(yid)

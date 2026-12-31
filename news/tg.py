@@ -222,7 +222,7 @@ def vsave(st): json.dump(st, open(VREQ, 'w', encoding='utf-8'), ensure_ascii=Fal
 
 def vn_start(chat, note=''):
     m = api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML',
-                            'text': (note + '\n\n' if note else '') + '🎬 <b>Yeni video</b>\nYouTube Shorts linkini <b>bu mesaja cavab (reply)</b> olaraq göndərin:',
+                            'text': (note + '\n\n' if note else '') + '🎬 <b>Yeni video</b>\nYouTube linkini və ya videonun özünü (20 MB-a qədər) <b>bu mesaja cavab (reply)</b> olaraq göndərin.\n<i>Fayl kimi göndərilən video yalnız promo üçün olur — saytda çıxmır.</i>',
                             'reply_markup': {'force_reply': True, 'input_field_placeholder': 'https://youtube.com/shorts/…'}})
     st = vload(); st['prompts'] = (st['prompts'] + [m['message_id']])[-20:]; vsave(st)
 
@@ -232,6 +232,16 @@ def vn_link(e, st):
     chat = env('TELEGRAM_CHAT_ID')
     st['prompts'] = [x for x in st['prompts'] if x != e['reply_to']]; vsave(st)
     drop(chat, e['reply_to'])
+    if e.get('file_id'):  # video faylı → yalnız promo
+        if (e.get('file_size') or 0) > 20 * 1024 * 1024:
+            vn_start(chat, f'⚠️ Video {e["file_size"] / 1048576:.0f} MB-dır — Telegram botu 20 MB-dan böyük faylı yükləyə bilmir. '
+                           'Videonu sıxılmış göndərin (fayl kimi yox, adi video kimi) və ya YouTube linkini (gizli «link ilə» də olar) göndərin.'); return
+        fk = f'f{e.get("message_id") or e["reply_to"]}'
+        st['pending'][fk] = {'file_id': e['file_id'], 'title': (e.get('text') or '').strip()[:100]}; vsave(st)
+        cats = [{'text': t, 'callback_data': f'vc:{fk}:{c}'} for c, t in vadd.CATS]
+        rows = [cats[i:i + 2] for i in range(0, len(cats), 2)] + [[{'text': '✖️ Ləğv et', 'callback_data': f'vx:{fk}'}]]
+        api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'reply_markup': {'inline_keyboard': rows},
+                            'text': '📲 <b>Video alındı</b> — yalnız promo üçün (saytda çıxmayacaq).\nKateqoriyanı seçin:'}); return
     yid = vadd.yt_id(e['text'])
     if not yid: vn_start(chat, '⚠️ Link tanınmadı.'); return
     if vadd.exists(yid): say('ℹ️ Bu video artıq saytdadır.'); return
@@ -241,6 +251,33 @@ def vn_link(e, st):
     rows = [cats[i:i + 2] for i in range(0, len(cats), 2)] + [[{'text': '✖️ Ləğv et', 'callback_data': f'vx:{yid}'}]]
     api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'reply_markup': {'inline_keyboard': rows},
                         'text': f'🎬 <b>{html.escape(title or "YouTube video")}</b>\nKateqoriyanı seçin:'})
+
+
+def vn_cat(e):
+    """Kateqoriya seçildi: fayl → dərhal yalnız promo; YouTube linki → harada çıxsın?"""
+    _, key, cat = e['data'].split(':', 2)
+    if key.startswith('f'): vn_promo(e, key, cat); return
+    api('editMessageText', {'chat_id': e['chat_id'], 'message_id': e['message_id'], 'parse_mode': 'HTML',
+                            'text': '🎬 Video harada çıxsın?\n🌐 <b>Sayt + promo</b> — saytda video kartı + promo Reels\n📲 <b>Yalnız promo</b> — saytda çıxmır, yalnız Instagram Reels',
+                            'reply_markup': {'inline_keyboard': [[{'text': '🌐 Sayt + promo', 'callback_data': f'vs:{key}:{cat}'},
+                                                                  {'text': '📲 Yalnız promo', 'callback_data': f'vp:{key}:{cat}'}],
+                                                                 [{'text': '✖️ Ləğv et', 'callback_data': f'vx:{key}'}]]}})
+
+
+def vn_promo(e, key, cat):
+    """📲 Yalnız promo: video promo bazasına düşür və dərhal ondan promo Reels hazırlanır."""
+    import vadd
+    chat = e['chat_id']; drop(chat, e['message_id'])
+    st = vload(); p = st['pending'].pop(key, None) or {}; vsave(st)
+    if key.startswith('f') and not p.get('file_id'): say('⚠️ Video tapılmadı — yenidən göndərin.'); return
+    say('⏳ Video promo bazasına əlavə olunur… ~2 dəqiqə')
+    try: r = vadd.add_promo(cat, p.get('title', ''), yid='' if key.startswith('f') else key, file_id=p.get('file_id', ''), fkey=key)
+    except Exception as x: say(f'⚠️ Alınmadı: {html.escape(str(x))[:300]}'); print(x); return
+    if not r['ok']: say(f'⚠️ Video yüklənmədi: <code>{html.escape(r["err"])[:200]}</code>'); return
+    api('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML',
+                        'text': f'✅ <b>Promo bazasına əlavə olundu:</b> {html.escape(r["n"][0])}\nSaytda çıxmır. İndi ondan promo Reels hazırlanır — təsdiq üçün göndəriləcək.',
+                        'reply_markup': {'inline_keyboard': [[{'text': '🗑 Promo bazasından sil', 'callback_data': f'vq:{r["k"]}'}, {'text': '🎬 Yeni video', 'callback_data': 'vn:0'}]]}})
+    topic('promo'); get_promo(kind='event', k=r['k'])
 
 
 def vn_add(e):
@@ -394,7 +431,7 @@ def poll():
     THREAD = e.get('thread') or None          # cavab düymənin olduğu mövzuya gedir
     d_ = e.get('data') or ''
     if d_.startswith('ob:'): topic('mail')
-    elif d_.startswith(('vn:', 'vc:', 'vx:', 'vr:', 'vd:')): topic('video')
+    elif d_.startswith(('vn:', 'vc:', 'vs:', 'vp:', 'vq:', 'vx:', 'vr:', 'vd:')): topic('video')
     elif d_ == 'gt:p' or (e.get('kind') == 'cmd' and e.get('cmd') == 'yeni'): topic('promo')
     elif d_.startswith(('gt:', 'dl:', 'dy:', 'dn:')) or e.get('kind') == 'cmd': topic('news')
     if e.get('kind') == 'reply': on_reply(e); return
@@ -418,8 +455,15 @@ def poll():
     if d0.startswith('ob:'):
         import outreach; outreach.on_cb(e); return
     if d0.startswith('vn:'): vn_start(e['chat_id']); return
-    if d0.startswith('vc:'): vn_add(e); return
-    if d0.startswith('vx:'): drop(e['chat_id'], e['message_id']); return
+    if d0.startswith('vc:'): vn_cat(e); return
+    if d0.startswith('vs:'): vn_add(e); return
+    if d0.startswith('vp:'): _, k_, c_ = d0.split(':', 2); vn_promo(e, k_, c_); return
+    if d0.startswith('vq:'):
+        import vadd
+        drop(e['chat_id'], e['message_id'])
+        say('🗑 Video promo bazasından silindi.' if vadd.remove_promo(d0[3:]) else 'ℹ️ Bu video promo bazasında artıq yoxdur.'); return
+    if d0.startswith('vx:'):
+        st = vload(); st['pending'].pop(d0[3:], None); vsave(st); drop(e['chat_id'], e['message_id']); return
     if d0.startswith('vr:'):
         import vadd
         drop(e['chat_id'], e['message_id']); say('⏳ Video yenidən yüklənir… ~2 dəqiqə')
