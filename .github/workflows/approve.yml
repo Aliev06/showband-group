@@ -29,6 +29,7 @@ jobs:
       TG_EVENT: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload) || '' }}
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}   # növbədə gözləyən run ən son vəziyyəti götürsün (əvvəlki run-un yazdıqları itməsin)
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: bash news/pool_sync.sh pull
