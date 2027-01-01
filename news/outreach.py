@@ -350,7 +350,10 @@ def dm_text(c):
 
 def add_dm(st, c):
     q = st.setdefault('dm', [])
-    if any((c['ig'] and x.get('ig') == c['ig']) or (c['tt'] and x.get('tt') == c['tt']) for x in q): return
+    d = dom(c['website'])
+    # bir şirkət = bir kanal: artıq e-poçt göndərilibsə və ya direkt siyahısında varsa, əlavə etmirik
+    if any(dom(x.get('website', '')) == d for x in st.get('cos', {}).values()): return
+    if any(dom(x.get('website', '')) == d or (c['ig'] and x.get('ig') == c['ig']) or (c['tt'] and x.get('tt') == c['tt']) for x in q): return
     c.update({'text': dm_text(c), 'status': 'new', 'at': dt.date.today().isoformat()}); q.append(c)
     dm_today.append(c)
 
@@ -394,7 +397,7 @@ def daily(n=15, notify=True):
             if not mails and title and MAIL.fullmatch(em) and not BAD_MAIL.search(em) and em.split('@')[1].removeprefix('www.') == d:
                 mails = [em]   # sayt açılır, e-poçt sayt domenində — axtarışdan götürürük
             ig, tt = emails_of.ig, emails_of.tt      # yalnız saytdakı keçiddən — təxmin etmirik
-            if title and lang == 'az' and (ig or tt):     # direkt yalnız Azərbaycan şirkətlərinə
+            if title and lang == 'az' and (ig or tt) and not mails:     # direkt yalnız Azərbaycan şirkətlərinə və yalnız e-poçtu olmayanlara
                 add_dm(st, {'name': co['name'], 'website': co['website'], 'city': city, 'country': country, 'lang': lang, 'seg': seg,
                             'ig': ig, 'tt': tt})
             if not mails:
