@@ -17,9 +17,18 @@
  "video_title": "Toy · İşıqlı kostyumlar 2026",
  "tg_message": 128,
  "status": "published",
- "ig_status": "queued",
+ "ig_status": "done",
  "tiktok": {
   "id": "e755941b551b4bc8af296e2fd9578fa1",
   "user": "showbandgroup"
- }
+ },
+ "ig_done": {
+  "showband_group": "18127144517064420",
+  "showmanorxan": "17982778554178659",
+  "showband_az": "18134243776860055"
+ },
+ "ig_tries_showband_group": 0,
+ "ig_tries_showmanorxan": 0,
+ "ig_tries_showband_az": 0,
+ "ig_id": "18127144517064420"
 }
