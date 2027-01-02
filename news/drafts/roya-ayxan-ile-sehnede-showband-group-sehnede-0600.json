@@ -3,7 +3,7 @@
  "title": "Röya Ayxan ilə səhnədə: Showband Group səhnədə",
  "lead": "Canlı ifa, showman və DJ — tədbiriniz üçün yazın.",
  "category": "Showband",
- "date": "2026-12-20",
+ "date": "2027-01-02",
  "source": {
   "name": "Showband Group",
   "url": "https://showbandgroup.az/videolar/"
@@ -36,6 +36,6 @@
   "Bakı",
   "Canlı şou"
  ],
- "tg_message": 365,
- "status": "rejected"
+ "tg_message": 135,
+ "status": "pending"
 }
