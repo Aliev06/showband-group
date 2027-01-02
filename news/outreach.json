@@ -2585,7 +2585,20 @@
    "status": "skipped",
    "at": "2027-01-02",
    "why": "профиль не тот/нет (okean.mebel — мебель)"
+  },
+  {
+   "name": "Çələbi Xan Hotel",
+   "website": "https://celebixan.az",
+   "city": "Şəki",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "restoran banket zalı",
+   "ig": "metamultix",
+   "tt": "",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Şəkidə keçirdiyiniz tədbirlərə Bakıdan tam komanda ilə gələ bilərik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2027-01-02"
   }
  ],
- "qd": 20
+ "qd": 26
 }
