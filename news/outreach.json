@@ -2571,7 +2571,20 @@
    "via": "tt",
    "sent_at": "2027-01-01T09:48:49Z",
    "src": "tiktok-axtarış"
+  },
+  {
+   "name": "Okean Şadlıq Sarayı",
+   "website": "http://okean.az",
+   "city": "Sumqayıt",
+   "country": "Azərbaycan",
+   "lang": "az",
+   "seg": "şadlıq sarayı",
+   "ig": "okean.mebel",
+   "tt": "okeanmebel",
+   "text": "Salam! Biz Showband Group-uq (Orxan Abbasov) — toy və tədbirlər üçün canlı musiqi, DJ, aparıcı-şoumen və qonaqlar üçün interaktiv oyun. Sumqayıtda keçirdiyiniz tədbirlərə Bakıdan tam komanda ilə gələ bilərik. Videolarımız: showbandgroup.az/videolar — təqdimatımızı göndərək?",
+   "status": "new",
+   "at": "2027-01-02"
   }
  ],
- "qd": 14
+ "qd": 20
 }
